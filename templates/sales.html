@@ -10,12 +10,12 @@
 </div>
 
 <div class="sum-card blue">
-  <div class="sc-title">Online Breakdown</div>
+  <div class="sc-title">Today's Online Breakdown</div>
   <div class="sc-grid4">
-    <div><div class="sc-l">PhonePe</div><div class="sc-v t-indigo">₹{{ methods.PhonePe|floatformat:0 }}</div></div>
-    <div><div class="sc-l">GPay</div><div class="sc-v t-indigo">₹{{ methods.GPay|floatformat:0 }}</div></div>
-    <div><div class="sc-l">Paytm</div><div class="sc-v t-indigo">₹{{ methods.Paytm|floatformat:0 }}</div></div>
-    <div><div class="sc-l">Other</div><div class="sc-v t-indigo">₹{{ methods.Other|floatformat:0 }}</div></div>
+    <div><div class="sc-l">PhonePe</div><div class="sc-v t-indigo">₹{{ today_methods.PhonePe|floatformat:0 }}</div></div>
+    <div><div class="sc-l">GPay</div><div class="sc-v t-indigo">₹{{ today_methods.GPay|floatformat:0 }}</div></div>
+    <div><div class="sc-l">Paytm</div><div class="sc-v t-indigo">₹{{ today_methods.Paytm|floatformat:0 }}</div></div>
+    <div><div class="sc-l">Cash</div><div class="sc-v t-indigo">₹{{ today_cash|floatformat:0 }}</div></div>
   </div>
 </div>
 

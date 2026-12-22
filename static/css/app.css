@@ -258,3 +258,18 @@ form.bill{margin-bottom:90px}
 .dc-row{display:flex;align-items:center;gap:12px;background:#f7f8fa;border-radius:12px;padding:12px 14px;margin-top:8px;font-weight:700}
 .dc-ico{width:40px;height:40px;border-radius:12px;background:#eaf1ff;display:grid;place-items:center;flex:none}
 .dc-ico svg{width:22px;height:22px}
+
+/* ======== Stock screen (Total Bags Added) ======== */
+.head-actions{margin-left:auto;display:flex;gap:10px}
+.ha-btn{width:40px;height:40px;border-radius:12px;border:0;background:#eaf2fe;display:grid;place-items:center;cursor:pointer;padding:0}
+.ha-btn svg{width:22px;height:22px;fill:none;stroke:#2563eb;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ha-pdf{background:#fdeaea}
+.ha-pdf svg{stroke:#e23d3d}
+.tot-card{display:flex;align-items:center;gap:16px;background:#eaf7ef;border:1px solid #cdeedd;
+  border-radius:20px;padding:20px 22px;margin-bottom:18px;box-shadow:var(--shadow)}
+.tc-ico{width:64px;height:64px;border-radius:50%;background:#d7efe0;display:grid;place-items:center;flex:none}
+.tc-ico svg{width:30px;height:30px;fill:none;stroke:#1f9d57;stroke-width:1.8;stroke-linejoin:round}
+.tc-body{flex:1;text-align:center}
+.tc-label{font-size:17px;color:#1f9d57;font-weight:600;margin-bottom:4px}
+.tc-value{font-size:40px;font-weight:800;color:#14683c;line-height:1}
+.no-stock{text-align:center;color:var(--mut);font-size:17px;padding:24px 0}

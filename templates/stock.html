@@ -1,19 +1,49 @@
 {% extends 'base.html' %}
-{% block title %}{{ title|default:"Stock" }}{% endblock %}
+{% block title %}Stock{% endblock %}
 {% block content %}
-{% include '_head.html' with title=title|default:"Stock" %}
-<div class="stat-row">
-  <div class="stat"><div class="s-label">Total Added</div><div class="s-value t-blue">{{ add|floatformat:0 }} Bags</div></div>
-  <div class="stat"><div class="s-label">Sold</div><div class="s-value t-red">{{ out|floatformat:0 }} Bags</div></div>
-  <div class="stat"><div class="s-label">Balance</div><div class="s-value t-indigo">{{ balance|floatformat:0 }} Bags</div></div>
+<div class="page-head">
+  <a href="{% url 'dashboard' %}" class="back">&lsaquo;</a>
+  <h2>Stock</h2>
+  <div class="head-actions">
+    <button type="button" class="ha-btn" onclick="shareStock()" title="Share" aria-label="Share">
+      <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4M8.6 13.4l6.8 4"/></svg>
+    </button>
+    <button type="button" class="ha-btn ha-pdf" onclick="window.print()" title="PDF" aria-label="PDF">
+      <svg viewBox="0 0 24 24"><path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4"/></svg>
+    </button>
+  </div>
 </div>
-<div class="listcard">
-  {% for p in rows %}
+
+<div class="tot-card">
+  <div class="tc-ico">
+    <svg viewBox="0 0 24 24"><path d="M3 7h18v3H3zM4 10h16v10H4zM9 14h6"/></svg>
+  </div>
+  <div class="tc-body">
+    <div class="tc-label">Total Bags Added</div>
+    <div class="tc-value">{{ add|floatformat:0 }}</div>
+  </div>
+</div>
+
+<div class="listcard" id="stocklist">
+  {% for p in rows %}{% if p.stock %}
   <div class="row">
     <div class="r-main"><div class="r-title">{{ p.name }}</div>
       <div class="r-sub">Rate ₹{{ p.rate_per_bag|floatformat:0 }} / bag</div></div>
     <div class="r-amt t-blue">{{ p.stock|floatformat:0 }} Bags</div>
   </div>
-  {% empty %}<div class="empty">No products.</div>{% endfor %}
+  {% endif %}{% empty %}{% endfor %}
 </div>
+<div class="no-stock" id="nostock">No Stock Available</div>
+
+{% include '_fab.html' with url='stock_add' label='Add Stock' %}
+
+<script>
+function shareStock(){
+  var txt = "Stock — Total Bags Added: {{ add|floatformat:0 }}";
+  if(navigator.share){ navigator.share({title:"Stock", text:txt}).catch(function(){}); }
+  else { alert(txt); }
+}
+// hide "No Stock Available" when products are listed
+if(document.querySelector('#stocklist .row')){ document.getElementById('nostock').style.display='none'; }
+</script>
 {% endblock %}

@@ -134,12 +134,19 @@ def sales(request):
     def _is_today(s):
         return s.date and timezone.localtime(s.date).date() == today
     todays = [s for s in rows if _is_today(s)]
+    today_methods = {"PhonePe": 0, "GPay": 0, "Paytm": 0}
+    for s in todays:
+        for m, v in s.pay_breakdown:
+            if m in today_methods:
+                today_methods[m] = today_methods[m] + v
+    today_cash = sum(s.cash_total for s in todays)
     ctx = {
         "rows": rows, "total": total,
         "cash_total": cash_total, "online_total": online_total,
         "methods": methods,
+        "today_methods": today_methods,
         "today_total": sum(s.total or 0 for s in todays),
-        "today_cash": sum(s.cash_total for s in todays),
+        "today_cash": today_cash,
         "today_online": sum(s.online_total for s in todays),
     }
     return render(request, "sales.html", ctx)

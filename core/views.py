@@ -95,18 +95,18 @@ def dashboard(request):
     month_total = current_balance
 
     tiles = [
-        ("Total Stock", f"{add:g} Bags", "blue", "total_stock"),
-        ("Balance Stock", f"{balance_stock:g} Bags", "indigo", "balance_stock"),
-        ("Sales", f"\u20b9{sales_total:g}", "green", "sales_history"),
-        ("Stock Sales History", f"{out:g} Bags", "green", "sales_history"),
-        ("Stock History", f"{out:g} Bags", "red", "stock_history"),
-        ("Expenses", f"\u20b9{expenses_total:g}", "amber", "expenses"),
-        ("Today Balance", f"\u20b9{today_total:.2f}", "teal", "today_summary"),
-        ("Monthly Balance", f"\u20b9{month_total:.2f}", "purple", "monthly_summary"),
+        ("Total Stock", f"{add:g} Bags", "blue", "total_stock", "box"),
+        ("Balance Stock", f"{balance_stock:g} Bags", "indigo", "balance_stock", "box"),
+        ("Sales", f"\u20b9{sales_total:g}", "green", "sales_history", "cash"),
+        ("Stock Sales History", f"{out:g} Bags", "green", "sales_history", "cash"),
+        ("Stock History", f"{out:g} Bags", "red", "stock_history", "box"),
+        ("Expenses", f"\u20b9{expenses_total:g}", "amber", "expenses", "moneyoff"),
+        ("Today Balance", f"\u20b9{today_total:.2f}", "teal", "today_summary", "wallet"),
+        ("Monthly Balance", f"\u20b9{month_total:.2f}", "purple", "monthly_summary", "wallet"),
     ]
     ctx = {
         "sales_total": sales_total, "expenses_total": expenses_total,
-        "stock_bags": balance_stock, "current_balance": current_balance,
+        "stock_bags": add, "current_balance": current_balance,
         "today": date.today(), "tiles": tiles,
     }
     return render(request, "dashboard.html", ctx)

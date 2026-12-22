@@ -18,9 +18,9 @@
 </section>
 
 <div class="tiles">
-  {% for label, value, color, name in tiles %}
+  {% for label, value, color, name, icon in tiles %}
   <a class="tile" href="{% url name %}">
-    <span class="tile-ico c-{{ color }}">{% include 'icons.html' with name='box' %}</span>
+    <span class="tile-ico c-{{ color }}">{% include 'icons.html' with name=icon %}</span>
     <span class="tile-label">{{ label }}</span>
     <span class="tile-value t-{{ color }}">{{ value }}</span>
   </a>

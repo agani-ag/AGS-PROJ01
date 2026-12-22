@@ -13,4 +13,5 @@
     <div class="r-amt t-indigo">₹{{ r.packing_cost|floatformat:0 }}</div></div>
   {% empty %}<div class="empty">No labour records.</div>{% endfor %}
 </div>
+{% include '_fab.html' with url='packing_labour_add' label='Add' %}
 {% endblock %}

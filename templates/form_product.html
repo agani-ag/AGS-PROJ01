@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include '_head.html' with title=title %}
+<form method="post" class="entry">
+  {% csrf_token %}
+  <div><label class="fl">Product Name</label>
+    <input type="text" name="name" required autofocus></div>
+  <div class="form-grid">
+    <div><label class="fl">Unit</label><input type="text" name="unit" value="Bags"></div>
+    <div><label class="fl">Opening Stock</label><input type="number" step="any" name="stock" value="0"></div>
+    <div><label class="fl">Rate / Bag (₹)</label><input type="number" step="any" name="rate_per_bag" value="0"></div>
+    <div><label class="fl">Rate / Kg (₹)</label><input type="number" step="any" name="rate_per_kg" value="0"></div>
+    <div class="full"><label class="fl">Purchase Rate (₹)</label><input type="number" step="any" name="purchase_rate" value="0"></div>
+  </div>
+  <button type="submit" class="btn-save">Save Product</button>
+</form>
+{% endblock %}

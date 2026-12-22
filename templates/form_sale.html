@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include '_head.html' with title=title %}
+<form method="post" class="entry" id="billform">
+  {% csrf_token %}
+  <div class="form-grid">
+    <div><label class="fl">Customer</label><input type="text" name="customer" placeholder="Walk-in"></div>
+    <div><label class="fl">Mobile</label><input type="tel" name="mobile"></div>
+    <div class="full"><label class="fl">Payment Type</label>
+      <select name="payment_type"><option>Cash</option><option>UPI</option><option>Credit</option></select></div>
+  </div>
+
+  <div class="form-sec">Items</div>
+  <div id="items"></div>
+  <button type="button" class="add-item" id="additem">＋ Add Item</button>
+
+  <div class="bill-total">Total <span class="amt" id="grand">₹0</span></div>
+  <button type="submit" class="btn-save">Save Bill</button>
+</form>
+
+<template id="rowtpl">
+  <div class="bill-item">
+    <button type="button" class="rm-item" aria-label="Remove">×</button>
+    <select name="item_product" class="p-sel" required>
+      <option value="">Select product…</option>
+      {% for p in products %}<option value="{{ p.pk }}" data-rate="{{ p.rate_per_bag }}">{{ p.name }}</option>{% endfor %}
+    </select>
+    <div class="irow">
+      <div><span class="mini">Qty</span><input type="number" step="any" name="item_qty" class="q" value="1"></div>
+      <div><span class="mini">Rate ₹</span><input type="number" step="any" name="item_rate" class="r" value="0"></div>
+      <div><span class="mini">Line</span><div class="ln lt">₹0</div></div>
+    </div>
+  </div>
+</template>
+
+<script>
+(function(){
+  var items=document.getElementById('items');
+  var tpl=document.getElementById('rowtpl');
+  function fmt(n){ return '₹'+((n%1)?n.toFixed(2):n); }
+  function recalc(){
+    var t=0;
+    items.querySelectorAll('.bill-item').forEach(function(row){
+      var q=parseFloat(row.querySelector('.q').value)||0;
+      var r=parseFloat(row.querySelector('.r').value)||0;
+      var l=q*r; row.querySelector('.lt').textContent=fmt(l); t+=l;
+    });
+    document.getElementById('grand').textContent=fmt(t);
+  }
+  function addRow(){ items.appendChild(tpl.content.cloneNode(true)); recalc(); }
+  items.addEventListener('change',function(e){
+    if(e.target.classList.contains('p-sel')){
+      var opt=e.target.selectedOptions[0], row=e.target.closest('.bill-item');
+      if(opt && opt.dataset.rate){ row.querySelector('.r').value=opt.dataset.rate; }
+    }
+    recalc();
+  });
+  items.addEventListener('input',recalc);
+  items.addEventListener('click',function(e){
+    if(e.target.classList.contains('rm-item')){
+      if(items.querySelectorAll('.bill-item').length>1){ e.target.closest('.bill-item').remove(); }
+      recalc();
+    }
+  });
+  document.getElementById('additem').addEventListener('click',addRow);
+  addRow();
+})();
+</script>
+{% endblock %}

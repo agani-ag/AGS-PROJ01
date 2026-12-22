@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include '_head.html' with title=title %}
+<form method="post" class="entry">
+  {% csrf_token %}
+  <div class="form-grid">
+    <div><label class="fl">Bags</label><input type="number" step="any" name="bags" value="0" autofocus></div>
+    <div><label class="fl">Rate / Bag (₹)</label><input type="number" step="any" name="rate_per_bag" value="0"></div>
+    <div><label class="fl">Packing Cost (₹)</label><input type="number" step="any" name="packing_cost" required></div>
+    <div><label class="fl">Date</label><input type="date" name="date" value="{{ today }}"></div>
+  </div>
+  <div><label class="fl">Note</label><textarea name="note"></textarea></div>
+  <button type="submit" class="btn-save">Save</button>
+</form>
+{% endblock %}

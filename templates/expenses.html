@@ -13,4 +13,5 @@
     <div class="r-amt t-amber">₹{{ r.amount|floatformat:0 }}</div></div>
   {% empty %}<div class="empty">No expenses added.</div>{% endfor %}
 </div>
+{% include '_fab.html' with url='expense_add' label='Add' %}
 {% endblock %}

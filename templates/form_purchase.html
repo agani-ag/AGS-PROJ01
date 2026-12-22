@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include '_head.html' with title=title %}
+<form method="post" class="entry">
+  {% csrf_token %}
+  <div class="form-grid">
+    <div><label class="fl">Company</label><input type="text" name="company" autofocus></div>
+    <div><label class="fl">Product</label><input type="text" name="product"></div>
+    <div><label class="fl">Company Weight</label><input type="number" step="any" name="company_weight" value="0"></div>
+    <div><label class="fl">Received Weight</label><input type="number" step="any" name="received_weight" value="0"></div>
+    <div><label class="fl">Bags</label><input type="number" step="any" name="bags" value="0"></div>
+    <div><label class="fl">Date</label><input type="date" name="date" value="{{ today }}"></div>
+    <div><label class="fl">Purchase Rate (₹)</label><input type="number" step="any" name="purchase_rate" value="0"></div>
+    <div><label class="fl">Rate / Kg (₹)</label><input type="number" step="any" name="rate_per_kg" value="0"></div>
+  </div>
+  <div class="form-sec">Driver / Vehicle</div>
+  <div class="form-grid">
+    <div><label class="fl">Driver Name</label><input type="text" name="driver_name"></div>
+    <div><label class="fl">Driver Number</label><input type="tel" name="driver_number"></div>
+    <div><label class="fl">Vehicle Number</label><input type="text" name="vehicle_number"></div>
+    <div><label class="fl">Vehicle Payment (₹)</label><input type="number" step="any" name="vehicle_payment" value="0"></div>
+    <div><label class="fl">Brokerage (₹)</label><input type="number" step="any" name="brokerage" value="0"></div>
+    <div><label class="fl">Driver Tips (₹)</label><input type="number" step="any" name="driver_tips" value="0"></div>
+  </div>
+  <div class="form-sec">Costs</div>
+  <div class="form-grid">
+    <div><label class="fl">Packing Cost (₹)</label><input type="number" step="any" name="packing_cost" value="0"></div>
+    <div><label class="fl">Empty Bags</label><input type="number" step="any" name="empty_bags" value="0"></div>
+    <div><label class="fl">Empty Bags Rate (₹)</label><input type="number" step="any" name="empty_bags_rate" value="0"></div>
+    <div><label class="fl">Petrol (₹)</label><input type="number" step="any" name="petrol" value="0"></div>
+    <div><label class="fl">Food (₹)</label><input type="number" step="any" name="food" value="0"></div>
+    <div><label class="fl">Others (₹)</label><input type="number" step="any" name="others" value="0"></div>
+    <div class="full"><label class="fl">Others Description</label><input type="text" name="others_desc"></div>
+    <div class="full"><label class="fl">Total Cost (₹)</label><input type="number" step="any" name="total_cost" required></div>
+  </div>
+  <button type="submit" class="btn-save">Save Purchase</button>
+</form>
+{% endblock %}

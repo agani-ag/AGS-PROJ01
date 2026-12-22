@@ -1,11 +1,30 @@
 """Views for the JK Traders web app."""
+import re
 from datetime import date
+from django.contrib import messages
 from django.contrib.auth import authenticate, login as dj_login, logout as dj_logout
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
 from django.shortcuts import render, redirect
 from django.utils import timezone
 from . import models
+
+
+# ---------------------------------------------------------------- form helpers
+def _f(request, key, default=0.0):
+    """Parse a POST value as float, tolerating blanks/garbage."""
+    try:
+        return float(request.POST.get(key) or default)
+    except (TypeError, ValueError):
+        return default
+
+
+def _s(request, key, default=""):
+    return (request.POST.get(key) or default).strip()
+
+
+def _today():
+    return timezone.localdate().isoformat()
 
 
 # ---------------------------------------------------------------- auth
@@ -225,3 +244,233 @@ def settings_view(request):
         s.save()
         return redirect("settings")
     return render(request, "settings.html", {"s": s})
+
+
+# ================================================================ create forms
+@login_required
+def product_add(request):
+    if request.method == "POST":
+        models.Product.objects.create(
+            name=_s(request, "name"),
+            unit=_s(request, "unit", "Bags") or "Bags",
+            rate_per_bag=_f(request, "rate_per_bag"),
+            rate_per_kg=_f(request, "rate_per_kg"),
+            purchase_rate=_f(request, "purchase_rate"),
+            stock=_f(request, "stock"),
+        )
+        messages.success(request, "Product added.")
+        return redirect("products")
+    return render(request, "form_product.html", {"title": "Add Product"})
+
+
+@login_required
+def stock_add(request):
+    products = models.Product.objects.order_by("name")
+    if request.method == "POST":
+        prod = models.Product.objects.filter(pk=request.POST.get("product")).first()
+        qty = _f(request, "qty")
+        if prod and qty:
+            pid = prod.ext_id or prod.pk
+            models.StockHistory.objects.create(
+                product_id=pid, qty=qty, type="ADD", created_at=timezone.now())
+            prod.stock = (prod.stock or 0) + qty
+            prod.save(update_fields=["stock"])
+            messages.success(request, f"Added {qty:g} to {prod.name}.")
+        return redirect("stock_history")
+    return render(request, "form_stock.html",
+                  {"title": "Add Stock", "products": products})
+
+
+@login_required
+def sale_add(request):
+    products = models.Product.objects.order_by("name")
+    if request.method == "POST":
+        pks = request.POST.getlist("item_product")
+        qtys = request.POST.getlist("item_qty")
+        rates = request.POST.getlist("item_rate")
+        now = timezone.now()
+        items, total = [], 0.0
+        for pk, q, r in zip(pks, qtys, rates):
+            if not pk:
+                continue
+            try:
+                qf, rf = float(q or 0), float(r or 0)
+            except (TypeError, ValueError):
+                continue
+            if qf <= 0:
+                continue
+            prod = models.Product.objects.filter(pk=pk).first()
+            if not prod:
+                continue
+            line = qf * rf
+            total += line
+            pid = prod.ext_id or prod.pk
+            items.append({"id": pid, "name": prod.name, "unit": prod.unit,
+                          "price": rf, "qty": qf, "total": line})
+            models.StockHistory.objects.create(
+                product_id=pid, qty=qf, type="SALE", created_at=now)
+            prod.stock = (prod.stock or 0) - qf
+            prod.save(update_fields=["stock"])
+        if items:
+            maxn = 0
+            for s in models.Sale.objects.exclude(invoice_no=""):
+                m = re.search(r"(\d+)", s.invoice_no or "")
+                if m:
+                    maxn = max(maxn, int(m.group(1)))
+            models.Sale.objects.create(
+                invoice_no=str(maxn + 1), date=now,
+                customer=_s(request, "customer", "Walk-in") or "Walk-in",
+                mobile=_s(request, "mobile"),
+                payment_type=_s(request, "payment_type", "Cash") or "Cash",
+                total=total, items=items, created_at=now)
+            messages.success(request, f"Bill saved \u2014 \u20b9{total:g}.")
+        else:
+            messages.error(request, "Add at least one item.")
+            return redirect("sale_add")
+        return redirect("sales")
+    return render(request, "form_sale.html",
+                  {"title": "New Sale", "products": products})
+
+
+@login_required
+def expense_add(request):
+    if request.method == "POST":
+        models.Expense.objects.create(
+            title=_s(request, "title"),
+            type=_s(request, "type", "Expense") or "Expense",
+            staff_name=_s(request, "staff_name"),
+            amount=_f(request, "amount"),
+            note=_s(request, "note"),
+            date=_s(request, "date") or _today(),
+        )
+        messages.success(request, "Expense added.")
+        return redirect("expenses")
+    return render(request, "form_expense.html",
+                  {"title": "Add Expense / Salary", "today": _today()})
+
+
+@login_required
+def personal_add(request):
+    if request.method == "POST":
+        models.PersonalExpense.objects.create(
+            title=_s(request, "title"),
+            amount=_f(request, "amount"),
+            note=_s(request, "note"),
+            date=_s(request, "date") or _today(),
+        )
+        messages.success(request, "Personal expense added.")
+        return redirect("personal")
+    return render(request, "form_personal.html",
+                  {"title": "Add Personal Expense", "today": _today()})
+
+
+@login_required
+def supplier_ledger_add(request):
+    if request.method == "POST":
+        models.SupplierLedger.objects.create(
+            bill_date=_s(request, "bill_date") or _today(),
+            product=_s(request, "product"),
+            bags=_f(request, "bags"),
+            kg=_f(request, "kg"),
+            rate_per_bag=_f(request, "rate_per_bag"),
+            rate_per_kg=_f(request, "rate_per_kg"),
+            amount=_f(request, "amount"),
+            advance_paid=_f(request, "advance_paid"),
+            payment_type=_s(request, "payment_type"),
+            cash_amount=_f(request, "cash_amount"),
+            online_amount=_f(request, "online_amount"),
+            closing_date=_s(request, "closing_date"),
+            closing_amount=_f(request, "closing_amount"),
+            pending_amount=_f(request, "pending_amount"),
+            created_at=timezone.now(),
+        )
+        messages.success(request, "Ledger entry added.")
+        return redirect("supplier_ledger")
+    return render(request, "form_supplier_ledger.html",
+                  {"title": "Add Ledger Entry", "today": _today()})
+
+
+@login_required
+def purchase_add(request):
+    if request.method == "POST":
+        models.Purchase.objects.create(
+            company=_s(request, "company"),
+            product=_s(request, "product"),
+            company_weight=_f(request, "company_weight"),
+            received_weight=_f(request, "received_weight"),
+            bags=_f(request, "bags"),
+            driver_name=_s(request, "driver_name"),
+            driver_number=_s(request, "driver_number"),
+            vehicle_number=_s(request, "vehicle_number"),
+            vehicle_payment=_f(request, "vehicle_payment"),
+            brokerage=_f(request, "brokerage"),
+            purchase_rate=_f(request, "purchase_rate"),
+            rate_per_kg=_f(request, "rate_per_kg"),
+            packing_cost=_f(request, "packing_cost"),
+            total_cost=_f(request, "total_cost"),
+            driver_tips=_f(request, "driver_tips"),
+            empty_bags=_f(request, "empty_bags"),
+            empty_bags_rate=_f(request, "empty_bags_rate"),
+            petrol=_f(request, "petrol"),
+            food=_f(request, "food"),
+            others=_f(request, "others"),
+            others_desc=_s(request, "others_desc"),
+            date=_s(request, "date") or _today(),
+        )
+        messages.success(request, "Purchase added.")
+        return redirect("purchases")
+    return render(request, "form_purchase.html",
+                  {"title": "Add Purchase", "today": _today()})
+
+
+@login_required
+def transportation_add(request):
+    if request.method == "POST":
+        models.Transportation.objects.create(
+            vehicle_number=_s(request, "vehicle_number"),
+            driver_name=_s(request, "driver_name"),
+            driver_number=_s(request, "driver_number"),
+            route_from=_s(request, "route_from"),
+            total_km=_f(request, "total_km"),
+            vehicle_payment=_f(request, "vehicle_payment"),
+            driver_tips=_f(request, "driver_tips"),
+            amount=_f(request, "amount"),
+            date=_s(request, "date") or _today(),
+        )
+        messages.success(request, "Transportation added.")
+        return redirect("transportation")
+    return render(request, "form_transportation.html",
+                  {"title": "Add Transportation", "today": _today()})
+
+
+@login_required
+def packing_labour_add(request):
+    if request.method == "POST":
+        models.PackingLabour.objects.create(
+            bags=_f(request, "bags"),
+            rate_per_bag=_f(request, "rate_per_bag"),
+            packing_cost=_f(request, "packing_cost"),
+            note=_s(request, "note"),
+            date=_s(request, "date") or _today(),
+        )
+        messages.success(request, "Packing / labour added.")
+        return redirect("packing_labour")
+    return render(request, "form_packing_labour.html",
+                  {"title": "Add Packing / Labour", "today": _today()})
+
+
+@login_required
+def branch_transfer_add(request):
+    if request.method == "POST":
+        models.BranchTransfer.objects.create(
+            product=_s(request, "product"),
+            bags=_f(request, "bags"),
+            route_from=_s(request, "route_from"),
+            route_to=_s(request, "route_to"),
+            note=_s(request, "note"),
+            date=_s(request, "date") or _today(),
+        )
+        messages.success(request, "Branch transfer added.")
+        return redirect("branch_transfer")
+    return render(request, "form_branch_transfer.html",
+                  {"title": "Add Branch Transfer", "today": _today()})

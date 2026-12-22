@@ -9,4 +9,5 @@
     <div class="r-amt t-orange">{{ r.bags|floatformat:0 }} bags</div></div>
   {% empty %}<div class="empty">No branch transfers.</div>{% endfor %}
 </div>
+{% include '_fab.html' with url='branch_transfer_add' label='Add' %}
 {% endblock %}

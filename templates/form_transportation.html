@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include '_head.html' with title=title %}
+<form method="post" class="entry">
+  {% csrf_token %}
+  <div class="form-grid">
+    <div><label class="fl">Vehicle Number</label><input type="text" name="vehicle_number" autofocus></div>
+    <div><label class="fl">Date</label><input type="date" name="date" value="{{ today }}"></div>
+    <div><label class="fl">Driver Name</label><input type="text" name="driver_name"></div>
+    <div><label class="fl">Driver Number</label><input type="tel" name="driver_number"></div>
+    <div><label class="fl">Route From</label><input type="text" name="route_from"></div>
+    <div><label class="fl">Total KM</label><input type="number" step="any" name="total_km" value="0"></div>
+    <div><label class="fl">Vehicle Payment (₹)</label><input type="number" step="any" name="vehicle_payment" value="0"></div>
+    <div><label class="fl">Driver Tips (₹)</label><input type="number" step="any" name="driver_tips" value="0"></div>
+    <div class="full"><label class="fl">Total Amount (₹)</label><input type="number" step="any" name="amount" required></div>
+  </div>
+  <button type="submit" class="btn-save">Save</button>
+</form>
+{% endblock %}

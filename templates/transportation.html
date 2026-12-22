@@ -13,4 +13,5 @@
     <div class="r-amt t-teal">₹{{ r.amount|floatformat:0 }}</div></div>
   {% empty %}<div class="empty">No transportation records.</div>{% endfor %}
 </div>
+{% include '_fab.html' with url='transportation_add' label='Add' %}
 {% endblock %}

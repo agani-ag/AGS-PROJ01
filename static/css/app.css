@@ -232,3 +232,18 @@ form.bill{margin-bottom:90px}
   border-radius:16px;background:var(--green);color:#fff;font-size:18px;font-weight:800;cursor:pointer;
   box-shadow:0 10px 24px rgba(47,191,113,.4)}
 .btn-sale svg{width:22px;height:22px;fill:#fff}
+
+/* ======== Stock Sales History summary cards ======== */
+.sum-card{border-radius:18px;padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.sum-card.green{background:#eaf7ef;border:1px solid #cdeedd;display:flex;justify-content:space-between;gap:10px}
+.sum-card.blue{background:#eaf2fe;border:1px solid #d3e3fb}
+.sc-col{flex:1;text-align:center}
+.sc-l{font-size:13px;color:var(--mut);margin-bottom:4px}
+.sc-v{font-size:20px;font-weight:800}
+.sc-title{text-align:center;font-weight:800;color:#2563eb;margin-bottom:12px}
+.sc-grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.sc-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.sc-grid4 .sc-v,.sc-grid3 .sc-v{font-size:16px}
+.chip-online{background:#e0ecff;color:#2563eb}
+.pay-break{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.pb{font-size:12px;color:#2563eb;background:#eef4ff;padding:2px 8px;border-radius:999px}

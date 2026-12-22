@@ -1,4 +1,5 @@
 """Data model for JK Traders — mirrors the mobile app's Supabase tables."""
+import json
 from django.db import models
 
 
@@ -29,6 +30,59 @@ class Sale(models.Model):
 
     class Meta:
         ordering = ["-date"]
+
+    # payment_type holds "Cash", "Online", or a JSON online breakdown like
+    # {"type":"Online","phonepe":0,"gpay":150,"paytm":0,"other":1000}.
+    PAY_LABELS = {"phonepe": "PhonePe", "gpay": "GPay", "paytm": "Paytm",
+                  "other": "Other", "cash": "Cash"}
+
+    def _pay_json(self):
+        pt = (self.payment_type or "").strip()
+        if pt.startswith("{"):
+            try:
+                return json.loads(pt)
+            except (ValueError, TypeError):
+                return None
+        return None
+
+    @property
+    def is_online(self):
+        pt = (self.payment_type or "").strip().lower()
+        return pt.startswith("{") or pt == "online"
+
+    @property
+    def pay_mode(self):
+        """Short clean label: 'Cash' or 'Online' (never raw JSON)."""
+        if self._pay_json() is not None:
+            return "Online"
+        return (self.payment_type or "Cash").strip() or "Cash"
+
+    @property
+    def pay_breakdown(self):
+        """List of (method, amount) for the online split, non-zero only."""
+        d = self._pay_json() or {}
+        return [(self.PAY_LABELS.get(k, k.title()), v)
+                for k, v in d.items() if k != "type" and v]
+
+    @property
+    def pay_label(self):
+        """Readable payment summary, e.g. 'Online · GPay ₹150, Other ₹1000'."""
+        parts = self.pay_breakdown
+        if parts:
+            return "Online · " + ", ".join(f"{m} \u20b9{v:g}" for m, v in parts)
+        return self.pay_mode
+
+    @property
+    def online_total(self):
+        d = self._pay_json()
+        if d is not None:
+            return sum(v for k, v in d.items()
+                       if k != "type" and isinstance(v, (int, float)))
+        return self.total if self.pay_mode.lower() == "online" else 0
+
+    @property
+    def cash_total(self):
+        return 0 if self.is_online else (self.total or 0)
 
     @property
     def bags(self):

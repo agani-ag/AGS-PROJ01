@@ -81,7 +81,7 @@ def dashboard(request):
         ("Total Stock", f"{add:g} Bags", "blue", "total_stock"),
         ("Balance Stock", f"{balance_stock:g} Bags", "indigo", "balance_stock"),
         ("Sales", f"\u20b9{sales_total:g}", "green", "sales_history"),
-        ("Stock Sales History", f"{out:g} Bags", "green", "stock_sales_history"),
+        ("Stock Sales History", f"{out:g} Bags", "green", "sales_history"),
         ("Stock History", f"{out:g} Bags", "red", "stock_history"),
         ("Expenses", f"\u20b9{expenses_total:g}", "amber", "expenses"),
         ("Today Balance", f"\u20b9{today_total:.2f}", "teal", "today_summary"),
@@ -104,9 +104,28 @@ def products(request):
 
 @login_required
 def sales(request):
-    rows = models.Sale.objects.all()
-    total = rows.aggregate(s=Sum("total"))["s"] or 0
-    return render(request, "sales.html", {"rows": rows, "total": total})
+    rows = list(models.Sale.objects.all())
+    total = sum(s.total or 0 for s in rows)
+    cash_total = sum(s.cash_total for s in rows)
+    online_total = sum(s.online_total for s in rows)
+    methods = {"PhonePe": 0, "GPay": 0, "Paytm": 0, "Other": 0}
+    for s in rows:
+        for m, v in s.pay_breakdown:
+            methods[m] = methods.get(m, 0) + v
+    today = timezone.localdate()
+
+    def _is_today(s):
+        return s.date and timezone.localtime(s.date).date() == today
+    todays = [s for s in rows if _is_today(s)]
+    ctx = {
+        "rows": rows, "total": total,
+        "cash_total": cash_total, "online_total": online_total,
+        "methods": methods,
+        "today_total": sum(s.total or 0 for s in todays),
+        "today_cash": sum(s.cash_total for s in todays),
+        "today_online": sum(s.online_total for s in todays),
+    }
+    return render(request, "sales.html", ctx)
 
 
 @login_required

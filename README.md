@@ -18,16 +18,20 @@ python manage.py runserver
 Seed the data locally (not in repo): `python manage.py import_data`.
 
 ## Deploy / update (git pull → makemigrations → reload)
-Migrations are **not** committed — `models.py` is the single source of truth and
-each environment builds its own. To ship an update on the host (e.g. PythonAnywhere):
+Migration files are **not** committed — `models.py` is the single source of truth
+and each environment builds its own. (The empty `migrations/__init__.py` package
+*is* committed, so one bare `makemigrations` bootstraps every app.) To ship an
+update on the host (e.g. PythonAnywhere):
 ```
 git pull
 pip install -r requirements.txt
 python manage.py makemigrations
 python manage.py migrate
-python manage.py collectstatic --noinput
 # then Reload the web app
 ```
+No `collectstatic` needed — WhiteNoise serves static files from source
+(`WHITENOISE_USE_FINDERS`). On PythonAnywhere, leave the `/static/` mapping empty
+so requests reach the app.
 
 ## Notes
 - No `.env` is needed — Django runs on built-in defaults. For a public production

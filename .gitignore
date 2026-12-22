@@ -24,7 +24,10 @@ ENV/
 # ========================
 # migrations are environment-local: models.py is the source of truth,
 # each host runs `makemigrations` + `migrate` itself after `git pull`.
-migrations/
+# Keep the migrations PACKAGE (__init__.py) so a single bare `makemigrations`
+# bootstraps every app; ignore only the generated migration files.
+*/migrations/*.py
+!*/migrations/__init__.py
 db.sqlite3
 db.sqlite3-journal
 jk.sqlite3

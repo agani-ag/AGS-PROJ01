@@ -1,26 +1,36 @@
-# AGS-PROJ01 — JK Traders
+# Project AGS-PROJ01 — JK Traders
+## Cow-feed business app (web clone)
 
-Web clone of the **JK Traders** (துரை மாட்டுத்தீவனம் / Durai Maattu Theevanam)
-cow-feed business app, rebuilt as a Django + SQLite web application that mirrors
-the original mobile app's screens, navigation, and look — intended to be wrapped
-as an APK and self-hosted.
-
-## Stack
-- **Django 5.2** (project `jk`, app `core`)
-- **SQLite** (`jk.sqlite3` — git-ignored; real business data stays local)
-- WhiteNoise for static files; PWA manifest + icons
+Django + SQLite web clone of the **JK Traders** (துரை மாட்டுத்தீவனம் /
+Durai Maattu Theevanam) cow-feed mobile app — same screens, drawer navigation
+and look — built to be self-hosted and wrapped as an APK. Hand-written CSS
+(no CDN) for a fast, lightweight response.
 
 ## Local setup
-```bash
+```
 python -m venv venv
-venv/Scripts/activate        # Windows (use source venv/bin/activate on *nix)
-pip install django whitenoise
+venv/Scripts/activate
+pip install -r requirements.txt
+python manage.py makemigrations
 python manage.py migrate
-python manage.py import_data  # seeds from data/old_data.json (local, not in repo)
 python manage.py runserver
+```
+Seed the data locally (not in repo): `python manage.py import_data`.
+
+## Deploy / update (git pull → makemigrations → reload)
+Migrations are **not** committed — `models.py` is the single source of truth and
+each environment builds its own. To ship an update on the host (e.g. PythonAnywhere):
+```
+git pull
+pip install -r requirements.txt
+python manage.py makemigrations
+python manage.py migrate
+python manage.py collectstatic --noinput
+# then Reload the web app
 ```
 
 ## Notes
-- Copy `.env.example` to `.env` and fill in your own values. `.env` is git-ignored.
-- Real business data (`jk.sqlite3`, `data/`) is intentionally **not** committed to
-  this public repo. Seed it locally or on the deploy host.
+- No `.env` is needed — Django runs on built-in defaults. For a public production
+  host, set `SECRET_KEY` and `DEBUG=0` as real environment variables.
+- Real business data (`jk.sqlite3`, `data/`) is git-ignored and stays local; it is
+  never pushed to this public repo. Seed it privately on the deploy host.

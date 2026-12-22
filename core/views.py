@@ -195,11 +195,38 @@ def stock_sales_history(request):
 
 @login_required
 def supplier_ledger(request):
-    rows = models.SupplierLedger.objects.all()
-    pending = rows.aggregate(s=Sum("pending_amount"))["s"] or 0
-    amount = rows.aggregate(s=Sum("amount"))["s"] or 0
-    return render(request, "supplier_ledger.html",
-                  {"rows": rows, "pending": pending, "amount": amount})
+    rows = list(models.SupplierLedger.objects.all())
+    total_amount = sum(r.amount or 0 for r in rows)
+    pending = sum(r.pending_amount or 0 for r in rows)
+    closed = total_amount - pending
+    bags = sum(r.bags or 0 for r in rows)
+    kg = sum(r.kg or 0 for r in rows)
+    cash = sum(r.cash_amount or 0 for r in rows)
+    online = sum(r.online_amount or 0 for r in rows)
+    today = timezone.localdate()
+    monthly = 0
+    for r in rows:
+        d = timezone.localtime(r.created_at).date() if r.created_at else None
+        if d and d.year == today.year and d.month == today.month:
+            monthly += r.amount or 0
+
+    # group by product
+    groups = {}
+    for r in rows:
+        key = (r.product or "Other").strip()
+        g = groups.setdefault(key, {"product": key, "entries": [], "bags": 0, "amount": 0})
+        g["entries"].append(r)
+        g["bags"] += r.bags or 0
+        g["amount"] += r.amount or 0
+    groups = sorted(groups.values(), key=lambda g: g["amount"], reverse=True)
+
+    ctx = {
+        "groups": groups,
+        "total_amount": total_amount, "pending": pending, "closed": closed,
+        "bags": bags, "kg": kg, "cash": cash, "online": online,
+        "monthly": monthly, "today_label": f"{today.day}/{today.month}",
+    }
+    return render(request, "supplier_ledger.html", ctx)
 
 
 @login_required

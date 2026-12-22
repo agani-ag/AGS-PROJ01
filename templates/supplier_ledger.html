@@ -1,25 +1,62 @@
 {% extends 'base.html' %}
 {% block title %}Supplier Ledger{% endblock %}
 {% block content %}
-{% include '_head.html' with title='Supplier Ledger' %}
-<div class="stat-row">
-  <div class="stat"><div class="s-label">Total</div><div class="s-value">₹{{ amount|floatformat:0 }}</div></div>
-  <div class="stat"><div class="s-label">Pending</div><div class="s-value t-red">₹{{ pending|floatformat:0 }}</div></div>
-</div>
-<div class="listcard">
-  {% for r in rows %}
-  <div class="row">
-    <div class="r-main">
-      <div class="r-title">{{ r.product }}</div>
-      <div class="r-sub">{{ r.bill_date }} · {{ r.bags|floatformat:0 }} bags · {{ r.payment_type }}</div>
-      <div class="chips">
-        <span class="chip">Paid ₹{{ r.amount|floatformat:0 }}</span>
-        {% if r.pending_amount %}<span class="chip">Pending ₹{{ r.pending_amount|floatformat:0 }}</span>{% endif %}
-      </div>
-    </div>
-    <div class="r-amt">₹{{ r.amount|floatformat:0 }}</div>
+<div class="page-head">
+  <a href="{% url 'dashboard' %}" class="back">&lsaquo;</a>
+  <h2>Supplier Ledger</h2>
+  <div class="head-actions">
+    <a href="{% url 'supplier_ledger_add' %}" class="ha-btn ha-add" title="Add" aria-label="Add">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    </a>
   </div>
-  {% empty %}<div class="empty">No ledger entries.</div>{% endfor %}
 </div>
-{% include '_fab.html' with url='supplier_ledger_add' label='Add Entry' %}
+
+<div class="led-card">
+  <div class="led-top">
+    <div class="led-ico"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/></svg></div>
+    <div class="led-title">Supplier Ledger</div>
+    <span class="live-badge">&bull; LIVE</span>
+  </div>
+  <div class="led-grid">
+    <div><div class="lg-l">Total Amount</div><div class="lg-v t-green">₹{{ total_amount|floatformat:0 }}</div></div>
+    <div><div class="lg-l">Bal</div><div class="lg-v t-red">₹{{ pending|floatformat:0 }}</div></div>
+    <div><div class="lg-l">Closed</div><div class="lg-v t-green">₹{{ closed|floatformat:0 }}</div></div>
+    <div><div class="lg-l">Bags</div><div class="lg-v t-blue">{{ bags|floatformat:0 }}</div></div>
+    <div><div class="lg-l">Kg</div><div class="lg-v t-orange">{{ kg|floatformat:0 }}</div></div>
+    <div><div class="lg-l">Date</div><div class="lg-v">{{ today_label }}</div></div>
+  </div>
+  <div class="led-pills">
+    <div class="lp"><div class="lp-l">Cash</div><div class="lp-v t-green">₹{{ cash|floatformat:0 }}</div></div>
+    <div class="lp"><div class="lp-l">Online</div><div class="lp-v t-blue">₹{{ online|floatformat:0 }}</div></div>
+    <div class="lp lp-m"><div class="lp-l">Monthly</div><div class="lp-v t-orange">₹{{ monthly|floatformat:0 }}</div></div>
+  </div>
+</div>
+
+<h3 class="sec-head">Expenses</h3>
+
+{% for g in groups %}
+<details class="grp-card">
+  <summary>
+    <div class="grp-ico"><svg viewBox="0 0 24 24"><path d="M3 7h18v3H3zM4 10h16v10H4zM9 14h6"/></svg></div>
+    <div class="grp-body">
+      <div class="grp-title">{{ g.product }}</div>
+      <div class="grp-sub">{{ g.bags|floatformat:0 }} Bags &nbsp;|&nbsp; ₹{{ g.amount|floatformat:0 }} Total</div>
+    </div>
+    <span class="grp-chev">&rsaquo;</span>
+  </summary>
+  <div class="grp-entries">
+    <div class="ge-head"><span>Date</span><span>Amount</span><span>Bags</span><span>Kg</span></div>
+    {% for e in g.entries %}
+    <div class="ge-row">
+      <span>{{ e.bill_date|default:"—" }}</span>
+      <span class="t-green">₹{{ e.amount|floatformat:0 }}</span>
+      <span>{{ e.bags|floatformat:0 }}</span>
+      <span>{{ e.kg|floatformat:0 }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</details>
+{% empty %}
+<div class="empty">No ledger entries.</div>
+{% endfor %}
 {% endblock %}

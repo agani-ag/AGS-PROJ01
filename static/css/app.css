@@ -247,3 +247,14 @@ form.bill{margin-bottom:90px}
 .chip-online{background:#e0ecff;color:#2563eb}
 .pay-break{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .pb{font-size:12px;color:#2563eb;background:#eef4ff;padding:2px 8px;border-radius:999px}
+
+/* ======== Stock History (grouped by date) ======== */
+.date-card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:14px;margin-bottom:16px}
+.dc-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.dc-cal{width:54px;height:54px;border-radius:16px;background:#1f2430;display:grid;place-items:center;flex:none}
+.dc-cal svg{width:26px;height:26px;fill:#fff}
+.dc-date{font-size:19px;font-weight:800}
+.dc-sub{font-size:14px;font-weight:700;margin-top:2px}
+.dc-row{display:flex;align-items:center;gap:12px;background:#f7f8fa;border-radius:12px;padding:12px 14px;margin-top:8px;font-weight:700}
+.dc-ico{width:40px;height:40px;border-radius:12px;background:#eaf1ff;display:grid;place-items:center;flex:none}
+.dc-ico svg{width:22px;height:22px}

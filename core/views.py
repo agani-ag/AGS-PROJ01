@@ -60,6 +60,23 @@ def stock_totals():
     return add, out
 
 
+def group_stock_by_date(qs):
+    """Group stock-history rows by day (newest first) with IN/OUT totals,
+    matching the original app's Stock History screen."""
+    from collections import OrderedDict
+    groups = OrderedDict()
+    for r in qs:
+        d = timezone.localtime(r.created_at).date() if r.created_at else None
+        key = f"{d.day}/{d.month}/{d.year}" if d else "—"
+        g = groups.setdefault(key, {"date": key, "rows": [], "add": 0, "out": 0})
+        g["rows"].append(r)
+        if r.type == "ADD":
+            g["add"] += r.qty or 0
+        else:
+            g["out"] += r.qty or 0
+    return list(groups.values())
+
+
 def money(v):
     return v or 0
 
@@ -138,9 +155,9 @@ def stock(request):
 @login_required
 def total_stock(request):
     add, _ = stock_totals()
-    rows = models.StockHistory.objects.filter(type="ADD")
+    groups = group_stock_by_date(models.StockHistory.objects.filter(type="ADD"))
     return render(request, "stock_history.html",
-                  {"rows": rows, "title": "Total Stock", "total": f"{add:g} Bags", "color": "blue"})
+                  {"groups": groups, "title": "Total Stock", "total": f"{add:g} Bags", "color": "blue"})
 
 
 @login_required
@@ -153,18 +170,20 @@ def balance_stock(request):
 
 @login_required
 def stock_history(request):
-    rows = models.StockHistory.objects.all()
-    _, out = stock_totals()
+    add, out = stock_totals()
+    groups = group_stock_by_date(models.StockHistory.objects.all())
     return render(request, "stock_history.html",
-                  {"rows": rows, "title": "Stock History", "total": f"{out:g} Bags", "color": "red"})
+                  {"groups": groups, "title": "Stock History",
+                   "total": f"{out:g} Bags", "color": "red", "add": add, "out": out})
 
 
 @login_required
 def stock_sales_history(request):
-    rows = models.StockHistory.objects.exclude(type="ADD")
     _, out = stock_totals()
+    groups = group_stock_by_date(models.StockHistory.objects.exclude(type="ADD"))
     return render(request, "stock_history.html",
-                  {"rows": rows, "title": "Stock Sales History", "total": f"{out:g} Bags", "color": "green"})
+                  {"groups": groups, "title": "Stock Sales History",
+                   "total": f"{out:g} Bags", "color": "green"})
 
 
 @login_required

@@ -2,18 +2,42 @@
 {% block title %}Reports{% endblock %}
 {% block content %}
 {% include '_head.html' with title='Reports' %}
-<div class="rep-grid">
-  <div class="stat"><div class="s-label">Total Sales</div><div class="s-value t-green">₹{{ sales_total|floatformat:0 }}</div></div>
-  <div class="stat"><div class="s-label">Purchases</div><div class="s-value t-amber">₹{{ purchases_total|floatformat:0 }}</div></div>
-  <div class="stat"><div class="s-label">Stock Added</div><div class="s-value t-blue">{{ add|floatformat:0 }} Bags</div></div>
-  <div class="stat"><div class="s-label">Supplier Pending</div><div class="s-value t-red">₹{{ pending|floatformat:0 }}</div></div>
+
+<div class="chart-card">
+  <div class="chart-title">Daily Sales</div>
+  <div class="chart-wrap">
+    {% if has_daily %}
+    <svg class="chart-svg" viewBox="0 0 100 40" preserveAspectRatio="none">
+      <g class="grid">
+        <line x1="0" y1="8" x2="100" y2="8"/><line x1="0" y1="16" x2="100" y2="16"/>
+        <line x1="0" y1="24" x2="100" y2="24"/><line x1="0" y1="32" x2="100" y2="32"/>
+        <line x1="12.5" y1="0" x2="12.5" y2="40"/><line x1="25" y1="0" x2="25" y2="40"/>
+        <line x1="37.5" y1="0" x2="37.5" y2="40"/><line x1="50" y1="0" x2="50" y2="40"/>
+        <line x1="62.5" y1="0" x2="62.5" y2="40"/><line x1="75" y1="0" x2="75" y2="40"/>
+        <line x1="87.5" y1="0" x2="87.5" y2="40"/>
+      </g>
+      <polyline class="line" points="{{ daily_points }}"/>
+    </svg>
+    {% else %}<div class="empty">No sales data.</div>{% endif %}
+  </div>
 </div>
-<div class="listcard">
-  <div class="row"><div class="r-title">Product-wise Sales</div></div>
-  {% for name, amt in productwise %}
-  <div class="row"><div class="r-main"><div class="r-title">{{ name }}</div>
-    <div class="bar"><i style="width:{% widthratio amt productwise.0.1 100 %}%"></i></div></div>
-    <div class="r-amt t-green">₹{{ amt|floatformat:0 }}</div></div>
-  {% empty %}<div class="empty">No sales data.</div>{% endfor %}
+
+<div class="chart-card">
+  <div class="chart-title">Monthly Sales</div>
+  <div class="chart-wrap">
+    {% if has_monthly %}
+    <svg class="chart-svg" viewBox="0 0 100 40" preserveAspectRatio="none">
+      <g class="grid">
+        <line x1="0" y1="8" x2="100" y2="8"/><line x1="0" y1="16" x2="100" y2="16"/>
+        <line x1="0" y1="24" x2="100" y2="24"/><line x1="0" y1="32" x2="100" y2="32"/>
+        <line x1="12.5" y1="0" x2="12.5" y2="40"/><line x1="25" y1="0" x2="25" y2="40"/>
+        <line x1="37.5" y1="0" x2="37.5" y2="40"/><line x1="50" y1="0" x2="50" y2="40"/>
+        <line x1="62.5" y1="0" x2="62.5" y2="40"/><line x1="75" y1="0" x2="75" y2="40"/>
+        <line x1="87.5" y1="0" x2="87.5" y2="40"/>
+      </g>
+      <polyline class="line" points="{{ monthly_points }}"/>
+    </svg>
+    {% else %}<div class="empty">No sales data.</div>{% endif %}
+  </div>
 </div>
 {% endblock %}

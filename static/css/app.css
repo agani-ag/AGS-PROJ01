@@ -307,3 +307,50 @@ form.bill{margin-bottom:90px}
 .ge-head,.ge-row{display:grid;grid-template-columns:1.3fr 1fr .7fr .7fr;gap:8px;padding:9px 10px;font-size:14px}
 .ge-head{color:var(--mut);font-weight:700;border-bottom:1px solid #eef0f3}
 .ge-row{background:#f7f8fa;border-radius:10px;margin-top:7px;font-weight:600}
+
+/* ======== Reports (line charts) ======== */
+.chart-card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:18px;margin-bottom:18px}
+.chart-title{font-size:21px;font-weight:700;margin-bottom:14px}
+.chart-wrap{height:190px}
+.chart-svg{width:100%;height:100%;display:block}
+.chart-svg .grid line{stroke:#9fb2d4;stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke;opacity:.6}
+.chart-svg .line{fill:none;stroke:#39b24a;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+
+/* ======== Balance (Today / Monthly) ======== */
+.bal-today{background:#eaf7ef;border:1px solid #cdeedd;border-radius:20px;padding:20px;margin-bottom:18px;box-shadow:var(--shadow)}
+.bt-top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #cfe9d9;padding-bottom:16px;margin-bottom:14px}
+.bt-word{font-size:16px;color:#1f9d57;font-weight:600;margin-bottom:4px}
+.bt-date{font-size:32px;font-weight:800;color:#14683c}
+.bt-cal{width:48px;height:48px;display:grid;place-items:center;flex:none}
+.bt-cal svg{width:34px;height:34px;fill:none;stroke:#1f9d57;stroke-width:1.8}
+.bt-grid{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.bt-l{font-size:15px;color:#5b7a66;margin-bottom:4px}
+.bt-v{font-size:22px;font-weight:800}
+.day-card{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+.day-cal{width:48px;height:48px;border-radius:50%;background:#dbeafe;display:grid;place-items:center;flex:none}
+.day-cal svg{width:24px;height:24px;fill:none;stroke:#2563eb;stroke-width:1.8}
+.day-body{flex:1;min-width:0}
+.day-date{font-size:21px;font-weight:700;margin-bottom:8px}
+.day-chips{display:flex;gap:8px;flex-wrap:wrap}
+.dchip{font-size:14px;font-weight:600;padding:4px 12px;border-radius:999px}
+.dc-s{background:#e7f7ee;color:#1f9d57}
+.dc-e{background:#fdeaea;color:#e23b3b}
+.day-amt{font-size:24px;font-weight:800;flex:none}
+
+/* ======== Settings ======== */
+.set-card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+.set-card.set-head{display:flex;align-items:center;gap:16px;padding:18px}
+.set-click>summary,.set-rowbtn{display:flex;align-items:center;gap:16px;padding:18px;cursor:pointer;width:100%;
+  background:none;border:0;text-align:left;font:inherit;color:inherit}
+.set-click>summary{list-style:none}
+.set-click>summary::-webkit-details-marker{display:none}
+.set-ico{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;flex:none}
+.set-ico svg{width:28px;height:28px}
+.set-body{flex:1;min-width:0}
+.set-title{font-size:21px;font-weight:700;margin-bottom:3px}
+.set-sub{font-size:15px;color:var(--mut)}
+.set-chev{font-size:30px;color:var(--mut);flex:none;transition:transform .2s}
+.set-click[open]>summary .set-chev{transform:rotate(90deg)}
+.set-form{display:flex;flex-direction:column;gap:12px;padding:0 18px 18px}
+.set-reset{padding:0}
+.set-reset .set-rowbtn{margin:0}

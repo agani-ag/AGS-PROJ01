@@ -2,7 +2,8 @@
 import re
 from datetime import date
 from django.contrib import messages
-from django.contrib.auth import authenticate, login as dj_login, logout as dj_logout
+from django.contrib.auth import (authenticate, login as dj_login,
+                                 logout as dj_logout, update_session_auth_hash)
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
 from django.shortcuts import render, redirect
@@ -270,52 +271,167 @@ def branch_transfer(request):
     return render(request, "branch_transfer.html", {"rows": rows})
 
 
+def _balance_breakdown(period):
+    """Return (today_entry, previous) grouped by day or month.
+    period: 'day' or 'month'. Each entry: {key,label,sales,exp,bal}."""
+    sales = models.Sale.objects.all()
+    expenses = models.Expense.objects.all()
+    buckets = {}
+
+    def bucket(dt):
+        d = timezone.localtime(dt).date() if dt else None
+        if not d:
+            return None, None
+        if period == "day":
+            return (d.year, d.month, d.day), f"{d.year}-{d.month}-{d.day}"
+        return (d.year, d.month), f"{d.year}-{d.month:02d}"
+
+    for s in sales:
+        k, lbl = bucket(s.date)
+        if not k:
+            continue
+        b = buckets.setdefault(k, {"key": k, "label": lbl, "sales": 0, "exp": 0})
+        b["sales"] += s.total or 0
+    for e in expenses:
+        k, lbl = bucket(e.created_at)
+        if not k:
+            continue
+        b = buckets.setdefault(k, {"key": k, "label": lbl, "sales": 0, "exp": 0})
+        b["exp"] += e.amount or 0
+    for b in buckets.values():
+        b["bal"] = b["sales"] - b["exp"]
+
+    today = timezone.localdate()
+    cur_key = (today.year, today.month, today.day) if period == "day" else (today.year, today.month)
+    cur_label = (f"{today.year}-{today.month:02d}-{today.day:02d}" if period == "day"
+                 else f"{today.year}-{today.month:02d}")
+    current = buckets.pop(cur_key, {"key": cur_key, "label": cur_label, "sales": 0, "exp": 0, "bal": 0})
+    current["label"] = cur_label
+    previous = sorted(buckets.values(), key=lambda b: b["key"], reverse=True)
+    return current, previous
+
+
 @login_required
 def today_summary(request):
-    today = timezone.localdate()
-    rows = models.Sale.objects.filter(date__date=today)
-    total = rows.aggregate(s=Sum("total"))["s"] or 0
+    current, previous = _balance_breakdown("day")
     return render(request, "summary.html",
-                  {"rows": rows, "title": "Today's Summary", "total": total, "color": "teal"})
+                  {"title": "Today Balance", "cur_word": "Today",
+                   "prev_word": "Previous Days", "current": current,
+                   "previous": previous, "color": "teal"})
 
 
 @login_required
 def monthly_summary(request):
-    today = timezone.localdate()
-    rows = models.Sale.objects.filter(date__year=today.year, date__month=today.month)
-    total = rows.aggregate(s=Sum("total"))["s"] or 0
+    current, previous = _balance_breakdown("month")
     return render(request, "summary.html",
-                  {"rows": rows, "title": "Monthly Summary", "total": total, "color": "purple"})
+                  {"title": "Monthly Balance", "cur_word": "This Month",
+                   "prev_word": "Previous Months", "current": current,
+                   "previous": previous, "color": "purple"})
+
+
+def _polyline(values, w=100.0, h=40.0, pad=3.0):
+    """Return an SVG points string for a line chart scaled into w x h."""
+    n = len(values)
+    if n == 0:
+        return ""
+    if n == 1:
+        values = [values[0], values[0]]
+        n = 2
+    lo, hi = min(values), max(values)
+    span = (hi - lo) or 1
+    inner_h = h - 2 * pad
+    pts = []
+    for i, v in enumerate(values):
+        x = (i / (n - 1)) * w
+        y = pad + (1 - (v - lo) / span) * inner_h
+        pts.append(f"{x:.2f},{y:.2f}")
+    return " ".join(pts)
 
 
 @login_required
 def reports(request):
-    sales_total = models.Sale.objects.aggregate(s=Sum("total"))["s"] or 0
-    add, out = stock_totals()
-    # product-wise
-    pw = {}
-    for s in models.Sale.objects.all():
-        for it in (s.items or []):
-            nm = (it.get("name") or "?").strip()
-            pw[nm] = pw.get(nm, 0) + (it.get("total") or 0)
-    pw = sorted(pw.items(), key=lambda kv: kv[1], reverse=True)
-    ctx = {"sales_total": sales_total, "add": add, "out": out,
-           "balance": add - out, "productwise": pw,
-           "purchases_total": models.Purchase.objects.aggregate(s=Sum("total_cost"))["s"] or 0,
-           "pending": models.SupplierLedger.objects.aggregate(s=Sum("pending_amount"))["s"] or 0}
+    sales = list(models.Sale.objects.all())
+
+    # chronological: each individual sale (matches the app's spiky daily line)
+    dated = sorted((s for s in sales if s.date), key=lambda s: s.date)
+    daily_vals = [s.total or 0 for s in dated]
+
+    # monthly series (sum of sales per month, ordered by month)
+    monthly = {}
+    for s in dated:
+        d = timezone.localtime(s.date).date()
+        mk = (d.year, d.month)
+        monthly[mk] = monthly.get(mk, 0) + (s.total or 0)
+    monthly_vals = [monthly[k] for k in sorted(monthly)]
+
+    ctx = {
+        "daily_points": _polyline(daily_vals),
+        "monthly_points": _polyline(monthly_vals),
+        "daily_max": max(daily_vals) if daily_vals else 0,
+        "monthly_max": max(monthly_vals) if monthly_vals else 0,
+        "has_daily": bool(daily_vals),
+        "has_monthly": bool(monthly_vals),
+    }
     return render(request, "reports.html", ctx)
+
+
+RESET_TARGETS = {
+    "sales": (models.Sale, "Sales history cleared."),
+    "expenses": (models.Expense, "Expense records removed."),
+    "branch": (models.BranchTransfer, "Branch transfer data cleared."),
+    "packing": (models.PackingLabour, "Packing labour records cleared."),
+    "products": (models.Product, "Products cleared."),
+    "stock": (models.StockHistory, "Stock history cleared."),
+    "supplier": (models.SupplierLedger, "Supplier ledger cleared."),
+    "purchases": (models.Purchase, "Purchase entries cleared."),
+    "transportation": (models.Transportation, "Transportation records cleared."),
+    "personal": (models.PersonalExpense, "Personal expenditure cleared."),
+}
 
 
 @login_required
 def settings_view(request):
-    s = models.ShopSettings.get()
     if request.method == "POST":
-        s.company = request.POST.get("company", s.company)
-        s.phone = request.POST.get("phone", s.phone)
-        s.address = request.POST.get("address", s.address)
-        s.save()
+        do = request.POST.get("do", "")
+        if do == "password":
+            new = request.POST.get("new_password", "")
+            confirm = request.POST.get("confirm_password", "")
+            if len(new) < 4:
+                messages.error(request, "Password must be at least 4 characters.")
+            elif new != confirm:
+                messages.error(request, "Passwords do not match.")
+            else:
+                request.user.set_password(new)
+                request.user.save()
+                update_session_auth_hash(request, request.user)
+                messages.success(request, "Password updated.")
+        elif do == "reset_all":
+            for model, _ in RESET_TARGETS.values():
+                model.objects.all().delete()
+            messages.success(request, "All server data deleted.")
+        elif do.startswith("reset_"):
+            key = do[len("reset_"):]
+            target = RESET_TARGETS.get(key)
+            if target:
+                target[0].objects.all().delete()
+                messages.success(request, target[1])
         return redirect("settings")
-    return render(request, "settings.html", {"s": s})
+
+    s = models.ShopSettings.get()
+    reset_cards = [
+        ("reset_all", "Reset All Data", "Delete all server data", "red", "trash"),
+        ("reset_sales", "Reset Sales", "Clear sales history", "orange", "cart"),
+        ("reset_expenses", "Reset Expenses", "Remove expense records", "amber", "moneyoff"),
+        ("reset_branch", "Reset Branch Stock", "Clear branch transfer data", "teal", "swap"),
+        ("reset_packing", "Reset Packing Labour", "Clear packing labour records", "indigo", "bag"),
+        ("reset_products", "Reset Products", "Clear product list", "blue", "box"),
+        ("reset_stock", "Reset Stock", "Clear stock history", "green", "box"),
+        ("reset_supplier", "Reset Supplier Ledger", "Clear supplier ledger", "orange", "wallet"),
+        ("reset_purchases", "Reset Purchases", "Clear purchase entries", "amber", "cart"),
+        ("reset_transportation", "Reset Transportation", "Clear transportation records", "teal", "truck"),
+        ("reset_personal", "Reset Personal", "Clear personal expenditure", "red", "wallet"),
+    ]
+    return render(request, "settings.html", {"s": s, "reset_cards": reset_cards})
 
 
 # ================================================================ create forms

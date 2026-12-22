@@ -2,14 +2,46 @@
 {% block title %}Settings{% endblock %}
 {% block content %}
 {% include '_head.html' with title='Settings' %}
-<form method="post" class="settings">
+
+<div class="set-card set-head">
+  <span class="set-ico c-blue">{% include 'icons.html' with name='gear' %}</span>
+  <div class="set-body">
+    <div class="set-title">{{ s.company|default:"JK Traders" }}</div>
+    <div class="set-sub">Manage backup, reset &amp; server data</div>
+  </div>
+</div>
+
+<details class="set-card set-click">
+  <summary>
+    <span class="set-ico c-purple">{% include 'icons.html' with name='lock' %}</span>
+    <div class="set-body">
+      <div class="set-title">Change Password</div>
+      <div class="set-sub">Update your account password</div>
+    </div>
+    <span class="set-chev">&rsaquo;</span>
+  </summary>
+  <form method="post" class="set-form">
+    {% csrf_token %}
+    <input type="hidden" name="do" value="password">
+    <input type="password" name="new_password" placeholder="New password" required>
+    <input type="password" name="confirm_password" placeholder="Confirm password" required>
+    <button type="submit" class="btn-primary">Update Password</button>
+  </form>
+</details>
+
+{% for action, title, sub, color, icon in reset_cards %}
+<form method="post" class="set-card set-click set-reset"
+      onsubmit="return confirm('{{ title }}: are you sure? This cannot be undone.');">
   {% csrf_token %}
-  <label class="muted">Company / Branch Name</label>
-  <input type="text" name="company" value="{{ s.company }}">
-  <label class="muted">Phone</label>
-  <input type="text" name="phone" value="{{ s.phone }}">
-  <label class="muted">Address</label>
-  <input type="text" name="address" value="{{ s.address }}">
-  <button type="submit" class="btn-primary">Save</button>
+  <input type="hidden" name="do" value="{{ action }}">
+  <button type="submit" class="set-rowbtn">
+    <span class="set-ico c-{{ color }}">{% include 'icons.html' with name=icon %}</span>
+    <div class="set-body">
+      <div class="set-title">{{ title }}</div>
+      <div class="set-sub">{{ sub }}</div>
+    </div>
+    <span class="set-chev t-{{ color }}">&rsaquo;</span>
+  </button>
 </form>
+{% endfor %}
 {% endblock %}

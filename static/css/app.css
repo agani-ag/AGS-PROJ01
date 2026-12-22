@@ -174,3 +174,61 @@ form.entry textarea{min-height:70px;resize:vertical}
 .bill-total{display:flex;justify-content:space-between;align-items:center;padding:14px 4px;margin-top:4px;
   font-size:20px;font-weight:800;border-top:1.5px solid var(--line)}
 .bill-total .amt{color:var(--green)}
+
+/* ======== Sales billing screen (matches original app) ======== */
+form.bill{margin-bottom:90px}
+.sec-h{font-size:24px;font-weight:800;margin:4px 0 2px}
+.sec-s{color:var(--mut);margin:0 0 14px;font-size:15px}
+.inp-ico{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;box-shadow:var(--shadow);
+  padding:4px 16px;margin-bottom:14px}
+.inp-ico svg{width:22px;height:22px;fill:#3a3f4b;flex:none}
+.inp-ico input{flex:1;border:0;outline:0;padding:16px 0;font-size:17px;background:transparent;color:var(--ink)}
+.unit-dd{width:100%;padding:16px;border:0;border-radius:16px;box-shadow:var(--shadow);background:#fff;
+  font-size:17px;font-weight:600;color:var(--ink);margin-bottom:18px;appearance:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%239aa'><path d='M6 9l6 6 6-6' stroke-width='2' stroke-linecap='round'/></svg>");
+  background-repeat:no-repeat;background-position:right 14px center}
+
+/* receipt preview */
+.receipt{background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:20px 18px;margin-bottom:22px;
+  font-variant-numeric:tabular-nums}
+.r-shop{text-align:center;font-size:20px;font-weight:800;color:#222}
+.r-ph{text-align:center;color:var(--mut);font-size:13px;margin-top:3px}
+.r-line{border-top:1.5px dashed #d7dbe2;margin:12px 0}
+.r-row{color:#4b5563;font-size:14px;margin:3px 0}
+.r-items{display:flex;flex-direction:column;gap:5px}
+.r-it{display:flex;justify-content:space-between;font-size:14px;color:#374151}
+.r-total{display:flex;justify-content:space-between;font-size:18px;font-weight:800;color:#111}
+.r-thanks{text-align:center;margin-top:12px;color:#6b7280;font-size:15px}
+
+/* product picker cards */
+.prod-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:14px}
+.prod-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;background:#fff;border:1.5px solid #eceff3;
+  border-radius:16px;box-shadow:var(--shadow);padding:16px;cursor:pointer;text-align:left}
+.prod-card:active{transform:scale(.98)}
+.pc-name{font-weight:700;font-size:16px;color:var(--ink)}
+.pc-rate{font-weight:800;color:var(--green)}
+
+/* cart items */
+.cart{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
+.citem{background:#f7f8fa;border-radius:14px;padding:12px}
+.ci-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.ci-name{font-weight:700}
+.ci-rm{border:0;background:none;color:var(--red);font-size:16px;cursor:pointer}
+.ci-row{display:flex;align-items:center;gap:12px}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:34px;height:34px;border:0;border-radius:10px;background:#e8ebef;font-size:20px;font-weight:700;
+  cursor:pointer;color:#333;line-height:1}
+.st-qty{width:62px;text-align:center;padding:8px;border:1.5px solid #e3e7ec;border-radius:10px;font-size:15px}
+.ci-rate{color:var(--mut);font-size:14px}
+.ci-line{margin-left:auto;font-weight:800;color:var(--green)}
+
+/* payment + save */
+.pay-row{display:flex;gap:28px;justify-content:center;margin:6px 0 14px}
+.pay-opt{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;cursor:pointer}
+.pay-opt input{width:20px;height:20px;accent-color:var(--indigo)}
+.bill-grand{text-align:center;font-size:22px;font-weight:800;margin-bottom:14px}
+.bill-grand span:last-child{color:var(--green)}
+.btn-sale{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:18px;border:0;
+  border-radius:16px;background:var(--green);color:#fff;font-size:18px;font-weight:800;cursor:pointer;
+  box-shadow:0 10px 24px rgba(47,191,113,.4)}
+.btn-sale svg{width:22px;height:22px;fill:#fff}

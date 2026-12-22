@@ -282,7 +282,7 @@ def stock_add(request):
 
 
 @login_required
-def sale_add(request):
+def new_sale(request):
     products = models.Product.objects.order_by("name")
     if request.method == "POST":
         pks = request.POST.getlist("item_product")
@@ -326,10 +326,10 @@ def sale_add(request):
             messages.success(request, f"Bill saved \u2014 \u20b9{total:g}.")
         else:
             messages.error(request, "Add at least one item.")
-            return redirect("sale_add")
-        return redirect("sales")
+            return redirect("sales")
+        return redirect("sales_history")
     return render(request, "form_sale.html",
-                  {"title": "New Sale", "products": products})
+                  {"title": "Sales", "products": products})
 
 
 @login_required

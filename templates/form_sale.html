@@ -1,70 +1,167 @@
 {% extends 'base.html' %}
-{% block title %}{{ title }}{% endblock %}
+{% block title %}Sales{% endblock %}
 {% block content %}
-{% include '_head.html' with title=title %}
-<form method="post" class="entry" id="billform">
+{% include '_head.html' with title='Sales' %}
+<form method="post" class="bill" id="billform">
   {% csrf_token %}
-  <div class="form-grid">
-    <div><label class="fl">Customer</label><input type="text" name="customer" placeholder="Walk-in"></div>
-    <div><label class="fl">Mobile</label><input type="tel" name="mobile"></div>
-    <div class="full"><label class="fl">Payment Type</label>
-      <select name="payment_type"><option>Cash</option><option>UPI</option><option>Credit</option></select></div>
+
+  <h3 class="sec-h">Customer Details</h3>
+  <p class="sec-s">Enter customer information</p>
+  <div class="inp-ico">
+    <svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5Z"/></svg>
+    <input type="text" name="customer" id="f-cust" placeholder="Customer Name">
+  </div>
+  <div class="inp-ico">
+    <svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11 11 0 0 0 3.5.56 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11 11 0 0 0 .56 3.5 1 1 0 0 1-.24 1Z"/></svg>
+    <input type="tel" name="mobile" placeholder="Mobile Number">
+  </div>
+  <select name="unit" id="f-unit" class="unit-dd">
+    <option>Bags</option><option>Kg</option><option>Ton</option>
+  </select>
+
+  <!-- live receipt preview -->
+  <div class="receipt">
+    <div class="r-shop">{{ shop.company|default:"JK Traders" }}</div>
+    {% if shop.phone %}<div class="r-ph">{{ shop.phone }}</div>{% endif %}
+    <div class="r-line"></div>
+    <div class="r-row"><span>Date : <span id="r-date"></span></span></div>
+    <div class="r-row"><span>Time : <span id="r-time"></span></span></div>
+    <div class="r-row"><span>Invoice : </span></div>
+    <div class="r-row"><span>Customer : <span id="r-cust">Walk-in</span></span></div>
+    <div class="r-line"></div>
+    <div id="r-items" class="r-items"></div>
+    <div class="r-line"></div>
+    <div class="r-total"><span>TOTAL</span><span id="r-total">₹0.00</span></div>
+    <div class="r-line"></div>
+    <div class="r-row"><span>Payment : <span id="r-pay">CASH</span></span></div>
+    <div class="r-thanks">நன்றி வணக்கம்</div>
   </div>
 
-  <div class="form-sec">Items</div>
-  <div id="items"></div>
-  <button type="button" class="add-item" id="additem">＋ Add Item</button>
+  <h3 class="sec-h">Products</h3>
+  <p class="sec-s">Select products to add into cart</p>
+  <div class="prod-grid" id="prodgrid">
+    {% for p in products %}
+    <button type="button" class="prod-card" data-pk="{{ p.pk }}" data-name="{{ p.name }}"
+            data-rate="{{ p.rate_per_bag }}" data-unit="{{ p.unit }}">
+      <span class="pc-name">{{ p.name }}</span>
+      <span class="pc-rate">₹{{ p.rate_per_bag|floatformat:0 }}</span>
+    </button>
+    {% empty %}<div class="empty">No products. Add products first.</div>{% endfor %}
+  </div>
 
-  <div class="bill-total">Total <span class="amt" id="grand">₹0</span></div>
-  <button type="submit" class="btn-save">Save Bill</button>
+  <div id="cart" class="cart"></div>
+
+  <div class="pay-row">
+    <label class="pay-opt"><input type="radio" name="payment_type" value="Cash" checked><span>Cash</span></label>
+    <label class="pay-opt"><input type="radio" name="payment_type" value="Online"><span>Online</span></label>
+  </div>
+
+  <div class="bill-grand"><span>Total:</span> <span id="grand">₹0.00</span></div>
+  <div id="hidden-items"></div>
+  <button type="submit" class="btn-sale">
+    <svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5V3Zm2 2v4h8V5H7Zm0 8v6h10v-6H7Z"/></svg> Save Sale
+  </button>
 </form>
-
-<template id="rowtpl">
-  <div class="bill-item">
-    <button type="button" class="rm-item" aria-label="Remove">×</button>
-    <select name="item_product" class="p-sel" required>
-      <option value="">Select product…</option>
-      {% for p in products %}<option value="{{ p.pk }}" data-rate="{{ p.rate_per_bag }}">{{ p.name }}</option>{% endfor %}
-    </select>
-    <div class="irow">
-      <div><span class="mini">Qty</span><input type="number" step="any" name="item_qty" class="q" value="1"></div>
-      <div><span class="mini">Rate ₹</span><input type="number" step="any" name="item_rate" class="r" value="0"></div>
-      <div><span class="mini">Line</span><div class="ln lt">₹0</div></div>
-    </div>
-  </div>
-</template>
 
 <script>
 (function(){
-  var items=document.getElementById('items');
-  var tpl=document.getElementById('rowtpl');
-  function fmt(n){ return '₹'+((n%1)?n.toFixed(2):n); }
-  function recalc(){
-    var t=0;
-    items.querySelectorAll('.bill-item').forEach(function(row){
-      var q=parseFloat(row.querySelector('.q').value)||0;
-      var r=parseFloat(row.querySelector('.r').value)||0;
-      var l=q*r; row.querySelector('.lt').textContent=fmt(l); t+=l;
-    });
-    document.getElementById('grand').textContent=fmt(t);
+  var cart={};                       // pk -> {name, rate, qty}
+  var cartEl=document.getElementById('cart');
+  var hidden=document.getElementById('hidden-items');
+  function money(n){ return '₹'+(Math.round(n*100)/100).toFixed(2); }
+  function money0(n){ return '₹'+(n%1?n.toFixed(2):n); }
+
+  function clock(){
+    var d=new Date();
+    document.getElementById('r-date').textContent=
+      ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear();
+    var h=d.getHours(), ap=h>=12?'PM':'AM'; h=h%12||12;
+    document.getElementById('r-time').textContent=h+':'+('0'+d.getMinutes()).slice(-2)+' '+ap;
   }
-  function addRow(){ items.appendChild(tpl.content.cloneNode(true)); recalc(); }
-  items.addEventListener('change',function(e){
-    if(e.target.classList.contains('p-sel')){
-      var opt=e.target.selectedOptions[0], row=e.target.closest('.bill-item');
-      if(opt && opt.dataset.rate){ row.querySelector('.r').value=opt.dataset.rate; }
-    }
-    recalc();
+  clock(); setInterval(clock,10000);
+
+  document.getElementById('f-cust').addEventListener('input',function(e){
+    document.getElementById('r-cust').textContent=e.target.value.trim()||'Walk-in';
   });
-  items.addEventListener('input',recalc);
-  items.addEventListener('click',function(e){
-    if(e.target.classList.contains('rm-item')){
-      if(items.querySelectorAll('.bill-item').length>1){ e.target.closest('.bill-item').remove(); }
-      recalc();
+  Array.prototype.forEach.call(document.getElementsByName('payment_type'),function(r){
+    r.addEventListener('change',function(){
+      document.getElementById('r-pay').textContent=r.value.toUpperCase();
+    });
+  });
+  document.getElementById('f-unit').addEventListener('change',function(e){
+    var u=e.target.value;
+    document.querySelectorAll('.prod-card').forEach(function(c){
+      c.style.display=(c.dataset.unit===u||!c.dataset.unit)?'':'none';
+    });
+  });
+
+  function render(){
+    cartEl.innerHTML=''; var grand=0;
+    Object.keys(cart).forEach(function(pk){
+      var it=cart[pk], line=it.qty*it.rate; grand+=line;
+      var row=document.createElement('div'); row.className='citem';
+      row.innerHTML=
+        '<div class="ci-top"><span class="ci-name">'+it.name+'</span>'+
+        '<button type="button" class="ci-rm" data-pk="'+pk+'">✕</button></div>'+
+        '<div class="ci-row">'+
+          '<div class="stepper"><button type="button" class="st-dec" data-pk="'+pk+'">−</button>'+
+          '<input class="st-qty" type="number" step="any" data-pk="'+pk+'" value="'+it.qty+'">'+
+          '<button type="button" class="st-inc" data-pk="'+pk+'">+</button></div>'+
+          '<div class="ci-rate">× ₹'+money0(it.rate).slice(1)+'</div>'+
+          '<div class="ci-line">'+money0(line)+'</div>'+
+        '</div>';
+      cartEl.appendChild(row);
+    });
+    document.getElementById('grand').textContent=money0(grand);
+    document.getElementById('r-total').textContent=money(grand);
+    // receipt items
+    var ri=document.getElementById('r-items'); ri.innerHTML='';
+    Object.keys(cart).forEach(function(pk){
+      var it=cart[pk];
+      var d=document.createElement('div'); d.className='r-it';
+      d.innerHTML='<span>'+it.name+' ×'+(it.qty%1?it.qty:it.qty)+'</span><span>'+money0(it.qty*it.rate)+'</span>';
+      ri.appendChild(d);
+    });
+    // hidden inputs for POST
+    hidden.innerHTML='';
+    Object.keys(cart).forEach(function(pk){
+      var it=cart[pk];
+      hidden.insertAdjacentHTML('beforeend',
+        '<input type="hidden" name="item_product" value="'+pk+'">'+
+        '<input type="hidden" name="item_qty" value="'+it.qty+'">'+
+        '<input type="hidden" name="item_rate" value="'+it.rate+'">');
+    });
+  }
+
+  document.getElementById('prodgrid').addEventListener('click',function(e){
+    var card=e.target.closest('.prod-card'); if(!card) return;
+    var pk=card.dataset.pk;
+    if(cart[pk]){ cart[pk].qty+=1; }
+    else { cart[pk]={name:card.dataset.name, rate:parseFloat(card.dataset.rate)||0, qty:1}; }
+    render();
+  });
+  cartEl.addEventListener('click',function(e){
+    var pk=e.target.dataset.pk; if(!pk) return;
+    if(e.target.classList.contains('ci-rm')){ delete cart[pk]; }
+    else if(e.target.classList.contains('st-inc')){ cart[pk].qty+=1; }
+    else if(e.target.classList.contains('st-dec')){ cart[pk].qty=Math.max(0,cart[pk].qty-1); if(cart[pk].qty===0) delete cart[pk]; }
+    else return;
+    render();
+  });
+  cartEl.addEventListener('input',function(e){
+    if(e.target.classList.contains('st-qty')){
+      var pk=e.target.dataset.pk, v=parseFloat(e.target.value)||0;
+      if(cart[pk]){ cart[pk].qty=v; var line=v*cart[pk].rate;
+        var ci=e.target.closest('.citem'); ci.querySelector('.ci-line').textContent=money0(line);
+        var g=0; Object.keys(cart).forEach(function(k){g+=cart[k].qty*cart[k].rate;});
+        document.getElementById('grand').textContent=money0(g);
+        document.getElementById('r-total').textContent=money(g);
+      }
     }
   });
-  document.getElementById('additem').addEventListener('click',addRow);
-  addRow();
+  document.getElementById('billform').addEventListener('submit',function(e){
+    if(Object.keys(cart).length===0){ e.preventDefault(); alert('Add at least one product.'); }
+  });
 })();
 </script>
 {% endblock %}

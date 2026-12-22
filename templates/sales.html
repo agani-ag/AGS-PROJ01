@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Sales History{% endblock %}
+{% block content %}
+{% include '_head.html' with title='Sales History' %}
+<div class="stat-row">
+  <div class="stat"><div class="s-label">Total Sales</div><div class="s-value t-green">₹{{ total|floatformat:0 }}</div></div>
+  <div class="stat"><div class="s-label">Bills</div><div class="s-value">{{ rows|length }}</div></div>
+</div>
+<div class="listcard">
+  {% for s in rows %}
+  <div class="row">
+    <div class="r-main">
+      <div class="r-title">{{ s.customer|default:"Walk-in" }}{% if s.invoice_no %} · #{{ s.invoice_no }}{% endif %}</div>
+      <div class="r-sub">{{ s.date|date:"d/m/Y g:i A" }}{% if s.mobile %} · {{ s.mobile }}{% endif %}</div>
+      <div class="chips">
+        {% for it in s.items %}<span class="chip">{{ it.name }} ×{{ it.qty|floatformat:0 }}</span>{% endfor %}
+        <span class="chip">{{ s.payment_type }}</span>
+      </div>
+    </div>
+    <div class="r-amt t-green">₹{{ s.total|floatformat:0 }}</div>
+  </div>
+  {% empty %}<div class="empty">No sales yet.</div>{% endfor %}
+</div>
+{% endblock %}

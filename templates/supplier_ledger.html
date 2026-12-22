@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Supplier Ledger{% endblock %}
+{% block content %}
+{% include '_head.html' with title='Supplier Ledger' %}
+<div class="stat-row">
+  <div class="stat"><div class="s-label">Total</div><div class="s-value">₹{{ amount|floatformat:0 }}</div></div>
+  <div class="stat"><div class="s-label">Pending</div><div class="s-value t-red">₹{{ pending|floatformat:0 }}</div></div>
+</div>
+<div class="listcard">
+  {% for r in rows %}
+  <div class="row">
+    <div class="r-main">
+      <div class="r-title">{{ r.product }}</div>
+      <div class="r-sub">{{ r.bill_date }} · {{ r.bags|floatformat:0 }} bags · {{ r.payment_type }}</div>
+      <div class="chips">
+        <span class="chip">Paid ₹{{ r.amount|floatformat:0 }}</span>
+        {% if r.pending_amount %}<span class="chip">Pending ₹{{ r.pending_amount|floatformat:0 }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="r-amt">₹{{ r.amount|floatformat:0 }}</div>
+  </div>
+  {% empty %}<div class="empty">No ledger entries.</div>{% endfor %}
+</div>
+{% endblock %}

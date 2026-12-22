@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+{% include '_head.html' with title='Reports' %}
+<div class="rep-grid">
+  <div class="stat"><div class="s-label">Total Sales</div><div class="s-value t-green">₹{{ sales_total|floatformat:0 }}</div></div>
+  <div class="stat"><div class="s-label">Purchases</div><div class="s-value t-amber">₹{{ purchases_total|floatformat:0 }}</div></div>
+  <div class="stat"><div class="s-label">Stock Added</div><div class="s-value t-blue">{{ add|floatformat:0 }} Bags</div></div>
+  <div class="stat"><div class="s-label">Supplier Pending</div><div class="s-value t-red">₹{{ pending|floatformat:0 }}</div></div>
+</div>
+<div class="listcard">
+  <div class="row"><div class="r-title">Product-wise Sales</div></div>
+  {% for name, amt in productwise %}
+  <div class="row"><div class="r-main"><div class="r-title">{{ name }}</div>
+    <div class="bar"><i style="width:{% widthratio amt productwise.0.1 100 %}%"></i></div></div>
+    <div class="r-amt t-green">₹{{ amt|floatformat:0 }}</div></div>
+  {% empty %}<div class="empty">No sales data.</div>{% endfor %}
+</div>
+{% endblock %}

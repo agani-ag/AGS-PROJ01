@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include '_head.html' with title=title %}
+<div class="stat-row">
+  <div class="stat"><div class="s-label">{{ title }}</div><div class="s-value t-{{ color }}">{{ total }}</div></div>
+  <div class="stat"><div class="s-label">Entries</div><div class="s-value">{{ rows|length }}</div></div>
+</div>
+<div class="listcard">
+  {% for r in rows %}
+  <div class="row">
+    <div class="r-main">
+      <div class="r-title">Product #{{ r.product_id }}</div>
+      <div class="r-sub">{{ r.created_at|date:"d/m/Y g:i A" }}</div>
+    </div>
+    <div class="r-amt {% if r.type == 'ADD' %}t-green{% else %}t-red{% endif %}">
+      {% if r.type == 'ADD' %}+{% else %}−{% endif %}{{ r.qty|floatformat:0 }}</div>
+  </div>
+  {% empty %}<div class="empty">No entries.</div>{% endfor %}
+</div>
+{% endblock %}

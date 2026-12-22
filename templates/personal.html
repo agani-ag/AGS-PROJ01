@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Personal Expenditure{% endblock %}
+{% block content %}
+{% include '_head.html' with title='Personal Expenditure' %}
+<div class="stat-row">
+  <div class="stat"><div class="s-label">Total</div><div class="s-value t-red">₹{{ total|floatformat:0 }}</div></div>
+  <div class="stat"><div class="s-label">Entries</div><div class="s-value">{{ rows|length }}</div></div>
+</div>
+<div class="listcard">
+  {% for r in rows %}
+  <div class="row">
+    <div class="r-main"><div class="r-title">{{ r.title }}</div>
+      <div class="r-sub">{{ r.date }}{% if r.note %} · {{ r.note }}{% endif %}</div></div>
+    <div class="r-amt t-red">₹{{ r.amount|floatformat:0 }}</div>
+  </div>
+  {% empty %}<div class="empty">No personal expenses.</div>{% endfor %}
+</div>
+{% endblock %}

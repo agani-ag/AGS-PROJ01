@@ -2,6 +2,7 @@
 # Gradle files
 .gradle/
 build/
+docs/
 
 # Local configuration file (sdk path, etc)
 local.properties
@@ -209,3 +210,10 @@ cython_debug/
 # PyPI configuration file
 .pypirc
 
+
+# ---> JK Traders: keep real business data OUT of the public repo
+jk.sqlite3
+jk.sqlite3-journal
+/data/
+# generated icon source (kept local)
+Gemini_Generated_Image_*.png

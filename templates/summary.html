@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include '_head.html' with title=title %}
+<div class="stat-row">
+  <div class="stat"><div class="s-label">{{ title }}</div><div class="s-value t-{{ color }}">₹{{ total|floatformat:2 }}</div></div>
+  <div class="stat"><div class="s-label">Bills</div><div class="s-value">{{ rows|length }}</div></div>
+</div>
+<div class="listcard">
+  {% for s in rows %}
+  <div class="row"><div class="r-main"><div class="r-title">{{ s.customer|default:"Walk-in" }}</div>
+    <div class="r-sub">{{ s.date|date:"d/m/Y g:i A" }}</div></div>
+    <div class="r-amt t-{{ color }}">₹{{ s.total|floatformat:0 }}</div></div>
+  {% empty %}<div class="empty">No bills in this period.</div>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}{{ title|default:"Stock" }}{% endblock %}
+{% block content %}
+{% include '_head.html' with title=title|default:"Stock" %}
+<div class="stat-row">
+  <div class="stat"><div class="s-label">Total Added</div><div class="s-value t-blue">{{ add|floatformat:0 }} Bags</div></div>
+  <div class="stat"><div class="s-label">Sold</div><div class="s-value t-red">{{ out|floatformat:0 }} Bags</div></div>
+  <div class="stat"><div class="s-label">Balance</div><div class="s-value t-indigo">{{ balance|floatformat:0 }} Bags</div></div>
+</div>
+<div class="listcard">
+  {% for p in rows %}
+  <div class="row">
+    <div class="r-main"><div class="r-title">{{ p.name }}</div>
+      <div class="r-sub">Rate ₹{{ p.rate_per_bag|floatformat:0 }} / bag</div></div>
+    <div class="r-amt t-blue">{{ p.stock|floatformat:0 }} Bags</div>
+  </div>
+  {% empty %}<div class="empty">No products.</div>{% endfor %}
+</div>
+{% endblock %}

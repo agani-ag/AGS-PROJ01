@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Transportation{% endblock %}
+{% block content %}
+{% include '_head.html' with title='Transportation' %}
+<div class="stat-row">
+  <div class="stat"><div class="s-label">Total</div><div class="s-value t-teal">₹{{ total|floatformat:0 }}</div></div>
+  <div class="stat"><div class="s-label">Trips</div><div class="s-value">{{ rows|length }}</div></div>
+</div>
+<div class="listcard">
+  {% for r in rows %}
+  <div class="row"><div class="r-main"><div class="r-title">{{ r.vehicle_number|default:"Trip" }}</div>
+    <div class="r-sub">{{ r.driver_name }} · {{ r.route_from }} · {{ r.total_km|floatformat:0 }} km</div></div>
+    <div class="r-amt t-teal">₹{{ r.amount|floatformat:0 }}</div></div>
+  {% empty %}<div class="empty">No transportation records.</div>{% endfor %}
+</div>
+{% endblock %}

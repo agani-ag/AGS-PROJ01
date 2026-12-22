@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}JK Traders{% endblock %}
+{% block content %}
+<section class="balance-card">
+  <div class="bc-head">
+    <span class="shop-ico">🏪</span>
+    <div><div class="bc-name">{{ shop.company|default:"JK Traders" }}</div>
+      <div class="bc-date">{{ today|date:"d/m/Y" }}</div></div>
+    <span class="live">● LIVE</span>
+  </div>
+  <div class="bc-label">Current Balance</div>
+  <div class="bc-amount">₹{{ current_balance|floatformat:2 }}</div>
+  <div class="bc-mini">
+    <div class="mini"><span>Sales</span><b class="t-green">₹{{ sales_total|floatformat:0 }}</b></div>
+    <div class="mini"><span>Expenses</span><b class="t-red">₹{{ expenses_total|floatformat:0 }}</b></div>
+    <div class="mini"><span>Stock</span><b class="t-blue">{{ stock_bags|floatformat:0 }} Bags</b></div>
+  </div>
+</section>
+
+<div class="tiles">
+  {% for label, value, color, name in tiles %}
+  <a class="tile" href="{% url name %}">
+    <span class="tile-ico c-{{ color }}">{% include 'icons.html' with name='box' %}</span>
+    <span class="tile-label">{{ label }}</span>
+    <span class="tile-value t-{{ color }}">{{ value }}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

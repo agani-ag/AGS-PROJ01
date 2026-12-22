@@ -1,0 +1,54 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2fbf71">
+<title>{% block title %}JK Traders{% endblock %}</title>
+<link rel="manifest" href="{% static 'manifest.webmanifest' %}">
+<link rel="icon" href="{% static 'img/icon-192.png' %}">
+<link rel="apple-touch-icon" href="{% static 'img/icon-192.png' %}">
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+{% if user.is_authenticated %}
+<input type="checkbox" id="drawer-toggle" class="drawer-toggle" hidden>
+<header class="topbar">
+  <label for="drawer-toggle" class="icon-btn menu-btn" aria-label="Menu">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14.5v6M14.5 17.5h6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+  </label>
+  <h1 class="brand">{{ shop.company|default:"JK Traders" }}</h1>
+  <span class="lang">EN</span>
+  <span class="icon-btn" aria-label="Search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4" stroke-linecap="round"/></svg>
+  </span>
+  <a href="{% url 'logout' %}" class="icon-btn logout" aria-label="Logout">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 7V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-2" stroke-linecap="round"/><path d="M11 12h10M18 9l3 3-3 3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </a>
+</header>
+
+<label for="drawer-toggle" class="scrim"></label>
+<nav class="drawer">
+  <div class="drawer-title">{{ shop.company|default:"JK Traders" }}</div>
+  {% for label, name, icon, color in NAV %}
+  <a href="{% url name %}" class="navpill c-{{ color }}">
+    <span class="navicon">{% include 'icons.html' with name=icon %}</span>
+    <span class="navlabel">{{ label }}</span>
+    <span class="chev">&rsaquo;</span>
+  </a>
+  {% endfor %}
+  <a href="{% url 'logout' %}" class="navpill c-red">
+    <span class="navicon">{% include 'icons.html' with name='logout' %}</span>
+    <span class="navlabel">Logout</span><span class="chev">&rsaquo;</span>
+  </a>
+</nav>
+
+<main class="content">
+  {% block content %}{% endblock %}
+</main>
+{% else %}
+{% block auth %}{% endblock %}
+{% endif %}
+</body>
+</html>

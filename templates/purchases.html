@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Purchase Entries{% endblock %}
+{% block content %}
+{% include '_head.html' with title='Purchase Entries' %}
+<div class="stat-row">
+  <div class="stat"><div class="s-label">Total Purchases</div><div class="s-value t-amber">₹{{ total|floatformat:0 }}</div></div>
+  <div class="stat"><div class="s-label">Entries</div><div class="s-value">{{ rows|length }}</div></div>
+</div>
+<div class="listcard">
+  {% for r in rows %}
+  <div class="row">
+    <div class="r-main">
+      <div class="r-title">{{ r.product|default:"—" }}{% if r.company %} · {{ r.company }}{% endif %}</div>
+      <div class="r-sub">{{ r.date }} · {{ r.bags|floatformat:0 }} bags · {{ r.received_weight|floatformat:0 }} kg</div>
+      <div class="chips">
+        {% if r.vehicle_number %}<span class="chip">{{ r.vehicle_number }}</span>{% endif %}
+        {% if r.driver_name %}<span class="chip">{{ r.driver_name }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="r-amt t-amber">₹{{ r.total_cost|floatformat:0 }}</div>
+  </div>
+  {% empty %}<div class="empty">No purchase entries.</div>{% endfor %}
+</div>
+{% endblock %}

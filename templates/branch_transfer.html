@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Branch Transfer{% endblock %}
+{% block content %}
+{% include '_head.html' with title='Branch Transfer' %}
+<div class="listcard">
+  {% for r in rows %}
+  <div class="row"><div class="r-main"><div class="r-title">{{ r.product }}</div>
+    <div class="r-sub">{{ r.route_from }} → {{ r.route_to }} · {{ r.date }}</div></div>
+    <div class="r-amt t-orange">{{ r.bags|floatformat:0 }} bags</div></div>
+  {% empty %}<div class="empty">No branch transfers.</div>{% endfor %}
+</div>
+{% endblock %}

@@ -33,3 +33,62 @@ def inr(value, places=None):
 
 
 register.filter("inr", inr)
+
+
+# ---------------------------------------------------------------- dates
+import re
+from datetime import date, datetime, timedelta, timezone as dt_timezone
+
+from django.utils import timezone
+
+_ISO = re.compile(r"^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?"
+                  r"\s*(Z|[+-]\d{2}:?\d{2})?$")
+_DMY = re.compile(r"^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$")
+
+
+def to_local_date(value):
+    """The calendar date (India time) of any stored date value: a date or
+    datetime, 'YYYY-MM-DD' from the forms, a full ISO timestamp from the
+    imported data (UTC, any fraction length), or 'D/M/YYYY'. None if unknown."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, datetime):
+        return timezone.localtime(value).date() if timezone.is_aware(value) else value.date()
+    if isinstance(value, date):
+        return value
+    text = str(value).strip()
+    m = _ISO.match(text)
+    try:
+        if m:
+            y, mo, d, hh, mm, ss, tz = m.groups()
+            if hh is None:
+                return date(int(y), int(mo), int(d))
+            dt = datetime(int(y), int(mo), int(d), int(hh), int(mm), int(ss or 0))
+            if tz:
+                if tz == "Z":
+                    offset = timedelta(0)
+                else:
+                    sign = -1 if tz[0] == "-" else 1
+                    digits = tz[1:].replace(":", "")
+                    offset = sign * timedelta(hours=int(digits[:2]), minutes=int(digits[2:]))
+                dt = dt.replace(tzinfo=dt_timezone(offset))
+                return timezone.localtime(dt).date()
+            return dt.date()
+        m = _DMY.match(text)
+        if m:
+            d, mo, y = m.groups()
+            return date(int(y), int(mo), int(d))
+    except ValueError:
+        return None
+    return None
+
+
+def dmy(value):
+    """Show any stored date as DD/MM/YYYY (India time); '—' when empty."""
+    d = to_local_date(value)
+    if d:
+        return d.strftime("%d/%m/%Y")
+    return value if value not in (None, "") else "—"
+
+
+register.filter("dmy", dmy)

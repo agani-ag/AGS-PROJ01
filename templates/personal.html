@@ -10,7 +10,7 @@
   {% for r in rows %}
   <div class="row">
     <div class="r-main"><div class="r-title">{{ r.title }}</div>
-      <div class="r-sub">{{ r.date }}{% if r.note %} · {{ r.note }}{% endif %}</div></div>
+      <div class="r-sub">{{ r.date|dmy }}{% if r.note %} · {{ r.note }}{% endif %}</div></div>
     <div class="r-amt t-red">₹{{ r.amount|inr:0 }}</div>
   </div>
   {% empty %}<div class="empty">No personal expenses.</div>{% endfor %}

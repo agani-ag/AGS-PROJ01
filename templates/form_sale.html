@@ -44,7 +44,7 @@
     <button type="button" class="prod-card" data-pk="{{ p.pk }}" data-name="{{ p.name }}"
             data-rate="{{ p.rate_per_bag }}" data-unit="{{ p.unit }}">
       <span class="pc-name">{{ p.name }}</span>
-      <span class="pc-rate">₹{{ p.rate_per_bag|inr:0 }}</span>
+      <span class="pc-rate">₹{{ p.rate_per_bag|inr }}</span>
     </button>
     {% empty %}<div class="empty">No products. Add products first.</div>{% endfor %}
   </div>

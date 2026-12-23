@@ -9,12 +9,12 @@
 <link rel="manifest" href="{% static 'manifest.webmanifest' %}">
 <link rel="icon" href="{% static 'img/icon-192.png' %}">
 <link rel="apple-touch-icon" href="{% static 'img/icon-192.png' %}">
-<link rel="stylesheet" href="{% static 'css/app.css' %}">
+<link rel="stylesheet" href="{% static 'css/app.css' %}?v={{ ASSET_V }}">
 </head>
 <body class="{% block bodyclass %}{% endblock %}">
 <div id="net-bar" class="net-bar">&#9888; No Internet &mdash; showing last saved data</div>
 {% if user.is_authenticated %}
-<input type="checkbox" id="drawer-toggle" class="drawer-toggle" hidden>
+<input type="checkbox" id="drawer-toggle" class="drawer-toggle" autocomplete="off" hidden>
 {% block topbar %}
 <header class="topbar">
   <label for="drawer-toggle" class="icon-btn menu-btn" aria-label="Menu">
@@ -62,6 +62,41 @@
   window.addEventListener('online', upd);
   window.addEventListener('offline', upd);
   upd();
+  // Shrink amounts that don't fit on one line (small phones). Values in the
+  // same group (and same base size) all take the smallest size, so tiles
+  // stay uniform.
+  var FIT = ['.bc-amount', '.mini b', '.tile-value', '.stat .s-value', '.sc-v',
+             '.lg-v', '.lp-v', '.bt-v', '.tc-value'];
+  function fitAmounts() {
+    FIT.forEach(function (sel) {
+      var els = Array.prototype.slice.call(document.querySelectorAll(sel)), groups = {};
+      els.forEach(function (e) { e.style.fontSize = ''; });
+      els.forEach(function (e) {
+        if (!e.clientWidth) return;                       // hidden (closed panel)
+        var base = parseFloat(getComputedStyle(e).fontSize), fs = base;
+        var min = Math.max(10, base * 0.45);
+        while (e.scrollWidth > e.clientWidth + 1 && fs > min) {
+          fs -= 1; e.style.fontSize = fs + 'px';
+        }
+        var g = groups[base] || (groups[base] = {fs: base, els: []});
+        g.fs = Math.min(g.fs, fs); g.els.push(e);
+      });
+      Object.keys(groups).forEach(function (k) {
+        var g = groups[k];
+        if (g.fs < parseFloat(k)) g.els.forEach(function (e) { e.style.fontSize = g.fs + 'px'; });
+      });
+    });
+  }
+  fitAmounts();
+  // Coming back to a page (Back button) must not re-open the side menu.
+  window.addEventListener('pageshow', function () {
+    var d = document.getElementById('drawer-toggle');
+    if (d) d.checked = false;
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAmounts);
+  var fitTimer;
+  window.addEventListener('resize', function () { clearTimeout(fitTimer); fitTimer = setTimeout(fitAmounts, 150); });
+  document.addEventListener('toggle', fitAmounts, true);   // <details> opened
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(function () {});
   }

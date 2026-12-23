@@ -13,12 +13,12 @@ from django.http import HttpResponse
 from django.shortcuts import render, redirect
 from django.utils import timezone
 from . import models
-from .templatetags.money import inr
+from .templatetags.money import inr, to_local_date
 
 
 # ---------------------------------------------------------------- offline (PWA)
 SW_JS = r"""
-const CACHE = 'jk-cache-v1';
+const CACHE = 'jk-cache-v2';
 const ASSETS = [
   '/static/css/app.css',
   '/static/manifest.webmanifest',
@@ -41,10 +41,16 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   if (url.origin !== location.origin) return;
   if (url.pathname.startsWith('/static/')) {
-    e.respondWith(caches.match(req).then(function (c) {
-      return c || fetch(req).then(function (r) {
-        var cp = r.clone(); caches.open(CACHE).then(function (ca) { ca.put(req, cp); });
-        return r;
+    // Exact URL from cache, refreshed in the background. The stylesheet URL
+    // carries ?v=<hash>, so a changed file is a new URL and is fetched fresh.
+    // Offline with no exact copy: use any cached version of the file.
+    e.respondWith(caches.open(CACHE).then(function (ca) {
+      return ca.match(req).then(function (hit) {
+        var net = fetch(req).then(function (r) {
+          if (r && r.ok) ca.put(req, r.clone());
+          return r;
+        }).catch(function () { return hit || ca.match(req, {ignoreSearch: true}); });
+        return hit || net;
       });
     }));
     return;
@@ -191,7 +197,7 @@ def group_stock_by_date(qs):
     groups = OrderedDict()
     for r in qs:
         d = timezone.localtime(r.created_at).date() if r.created_at else None
-        key = f"{d.day}/{d.month}/{d.year}" if d else "—"
+        key = d.strftime("%d/%m/%Y") if d else "—"
         g = groups.setdefault(key, {"date": key, "rows": [], "add": 0, "out": 0})
         g["rows"].append(r)
         if r.type == "ADD":
@@ -207,14 +213,8 @@ def money(v):
 
 # ---------------------------------------------------------------- dashboard
 def _local_date(value):
-    """Date of a stored date string: plain 'YYYY-MM-DD' (form entries) or a
-    full ISO timestamp (imported rows, UTC) taken in local time."""
-    from datetime import datetime
-    try:
-        dt = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
-    except ValueError:
-        return None
-    return timezone.localtime(dt).date() if timezone.is_aware(dt) else dt.date()
+    """Date of a stored date string (form 'YYYY-MM-DD' or imported ISO, UTC)."""
+    return to_local_date(value)
 
 
 def month_purchases_total(today=None):
@@ -487,8 +487,8 @@ def _balance_breakdown(period):
         if not d:
             return None, None
         if period == "day":
-            return (d.year, d.month, d.day), f"{d.year}-{d.month}-{d.day}"
-        return (d.year, d.month), f"{d.year}-{d.month:02d}"
+            return (d.year, d.month, d.day), d.strftime("%d/%m/%Y")
+        return (d.year, d.month), d.strftime("%b %Y")
 
     for s in sales:
         k, lbl = bucket(s.date)
@@ -507,8 +507,7 @@ def _balance_breakdown(period):
 
     today = timezone.localdate()
     cur_key = (today.year, today.month, today.day) if period == "day" else (today.year, today.month)
-    cur_label = (f"{today.year}-{today.month:02d}-{today.day:02d}" if period == "day"
-                 else f"{today.year}-{today.month:02d}")
+    cur_label = today.strftime("%d/%m/%Y") if period == "day" else today.strftime("%b %Y")
     current = buckets.pop(cur_key, {"key": cur_key, "label": cur_label, "sales": 0, "exp": 0, "bal": 0})
     current["label"] = cur_label
     previous = sorted(buckets.values(), key=lambda b: b["key"], reverse=True)
@@ -675,6 +674,24 @@ def product_add(request):
         messages.success(request, "Product added.")
         return redirect("products")
     return render(request, "form_product.html", {"title": "Add Product"})
+
+
+@login_required
+def product_edit(request, pk):
+    """Correct a product's name, unit and prices. Stock is not edited here:
+    it follows Stock History (use Add Stock / sales)."""
+    from django.shortcuts import get_object_or_404
+    prod = get_object_or_404(models.Product, pk=pk)
+    if request.method == "POST":
+        prod.name = _s(request, "name") or prod.name
+        prod.unit = _s(request, "unit", "Bags") or "Bags"
+        prod.rate_per_bag = _f(request, "rate_per_bag")
+        prod.rate_per_kg = _f(request, "rate_per_kg")
+        prod.purchase_rate = _f(request, "purchase_rate")
+        prod.save()
+        messages.success(request, f"{prod.name} updated.")
+        return redirect("products")
+    return render(request, "form_product.html", {"title": "Edit Product", "p": prod})
 
 
 @login_required

@@ -9,7 +9,7 @@
 <div class="listcard">
   {% for r in rows %}
   <div class="row"><div class="r-main"><div class="r-title">{{ r.title|default:r.staff_name }}</div>
-    <div class="r-sub">{{ r.type }} · {{ r.date }}</div></div>
+    <div class="r-sub">{{ r.type }} · {{ r.date|dmy }}</div></div>
     <div class="r-amt t-amber">₹{{ r.amount|inr:0 }}</div></div>
   {% empty %}<div class="empty">No expenses added.</div>{% endfor %}
 </div>

@@ -11,7 +11,7 @@
   <div class="row">
     <div class="r-main">
       <div class="r-title">{{ r.product|default:"—" }}{% if r.company %} · {{ r.company }}{% endif %}</div>
-      <div class="r-sub">{{ r.date }} · {{ r.bags|floatformat:0 }} bags · {{ r.received_weight|floatformat:0 }} kg</div>
+      <div class="r-sub">{{ r.date|dmy }} · {{ r.bags|floatformat:0 }} bags · {{ r.received_weight|floatformat:0 }} kg</div>
       <div class="chips">
         {% if r.vehicle_number %}<span class="chip">{{ r.vehicle_number }}</span>{% endif %}
         {% if r.driver_name %}<span class="chip">{{ r.driver_name }}</span>{% endif %}

@@ -4,13 +4,14 @@
 {% include '_head.html' with title='Products' %}
 <div class="listcard">
   {% for p in rows %}
-  <div class="row">
+  <a class="row" href="{% url 'product_edit' p.pk %}">
     <div class="r-main">
       <div class="r-title">{{ p.name }}</div>
-      <div class="r-sub">Stock: {{ p.stock|floatformat:0 }} {{ p.unit }}</div>
+      <div class="r-sub">Stock: {{ p.stock|floatformat:0 }} {{ p.unit }} &middot; Tap to edit</div>
     </div>
-    <div class="r-amt t-green">₹{{ p.rate_per_bag|inr:0 }}</div>
-  </div>
+    <div class="r-amt t-green">₹{{ p.rate_per_bag|inr }}</div>
+    <span class="r-edit" aria-hidden="true">{% include 'icons.html' with name='pencil' %}</span>
+  </a>
   {% empty %}<div class="empty">No products.</div>{% endfor %}
 </div>
 {% include '_fab.html' with url='product_add' label='Add Product' %}

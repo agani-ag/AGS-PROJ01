@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.KeyEvent;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
@@ -18,6 +17,7 @@ import android.webkit.WebViewClient;
 import android.widget.ProgressBar;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -79,6 +79,23 @@ public class MainActivity extends AppCompatActivity {
             Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
             v.setPadding(bars.left, bars.top, bars.right, ime.bottom);
             return WindowInsetsCompat.CONSUMED;
+        });
+
+        // Back steps back through pages. Android 16 no longer sends the Back
+        // key to onKeyDown, so this uses the back-dispatcher API instead.
+        // Offline we only have the dashboard: Back closes the app rather than
+        // stepping back into a page that cannot load.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (!offlineMode && web.canGoBack()) {
+                    web.goBack();
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                    setEnabled(true);
+                }
+            }
         });
 
         startUrl = getString(R.string.start_url);
@@ -166,6 +183,7 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 swipe.setRefreshing(false);
+                swipe.setEnabled(view.getScrollY() == 0);
 
                 // The offline snapshot itself just finished loading: it already
                 // carries body.offline (banner + OFFLINE badge). Stay here.
@@ -219,6 +237,15 @@ public class MainActivity extends AppCompatActivity {
         });
 
         swipe.setOnRefreshListener(this::reload);
+        // Pull-to-refresh only when the page is really at the top, and only
+        // for a gesture that STARTED at the top: scrolling back up from lower
+        // down no longer reloads the page. It also needs a longer pull.
+        swipe.setOnChildScrollUpCallback((parent, child) -> web.getScrollY() > 0);
+        swipe.setDistanceToTriggerSync((int) (160 * getResources().getDisplayMetrics().density));
+        // Enabled only while the page sits at the top. A gesture that starts
+        // lower down is ignored by the refresh layout for its whole length,
+        // even when it scrolls the page back up to the top.
+        web.setOnScrollChangeListener((v, x, y, oldX, oldY) -> swipe.setEnabled(y == 0));
         swipe.setColorSchemeResources(R.color.brand_green);
 
         if (savedInstanceState != null) {
@@ -302,17 +329,6 @@ public class MainActivity extends AppCompatActivity {
         // (CSS) is already inlined, so nothing hits the network.
         web.loadDataWithBaseURL(startUrl, html, "text/html", "UTF-8", startUrl);
         return true;
-    }
-
-    @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        // Offline we only have the dashboard: Back closes the app rather than
-        // stepping back into a page that cannot load.
-        if (keyCode == KeyEvent.KEYCODE_BACK && !offlineMode && web.canGoBack()) {
-            web.goBack();
-            return true;
-        }
-        return super.onKeyDown(keyCode, event);
     }
 
     @Override

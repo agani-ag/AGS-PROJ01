@@ -9,7 +9,7 @@
 <div class="listcard">
   {% for r in rows %}
   <div class="row"><div class="r-main"><div class="r-title">{{ r.bags|floatformat:0 }} bags</div>
-    <div class="r-sub">{{ r.date }} · ₹{{ r.rate_per_bag|inr:0 }}/bag</div></div>
+    <div class="r-sub">{{ r.date|dmy }} · ₹{{ r.rate_per_bag|inr:0 }}/bag</div></div>
     <div class="r-amt t-indigo">₹{{ r.packing_cost|inr:0 }}</div></div>
   {% empty %}<div class="empty">No labour records.</div>{% endfor %}
 </div>

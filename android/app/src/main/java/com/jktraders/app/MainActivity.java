@@ -34,11 +34,13 @@ public class MainActivity extends AppCompatActivity {
     // the native side via the AndroidCache bridge.
     private static final String SNAPSHOT_JS =
         "(function(){try{" +
+        // Only ever save the real, logged-in dashboard (never an error page).
+        "if(!document.querySelector('.balance-card')){return;}" +
         "var css='';" +
         "for(var i=0;i<document.styleSheets.length;i++){try{var r=document.styleSheets[i].cssRules;" +
         "for(var j=0;j<r.length;j++){css+=r[j].cssText+'\\n';}}catch(e){}}" +
         "var h=document.documentElement.cloneNode(true);" +
-        "var rm=h.querySelectorAll('script,link[rel=\"stylesheet\"]');" +
+        "var rm=h.querySelectorAll('script,link');" +
         "for(var k=0;k<rm.length;k++){rm[k].parentNode.removeChild(rm[k]);}" +
         "var st=document.createElement('style');st.appendChild(document.createTextNode(css));" +
         "h.getElementsByTagName('head')[0].appendChild(st);" +
@@ -155,6 +157,8 @@ public class MainActivity extends AppCompatActivity {
                     showingSnapshot = false;
                     offlineMode = true;
                     showOffline(false);
+                    // Drop history so Back can never walk into the failed page.
+                    view.clearHistory();
                     return;
                 }
 
@@ -163,13 +167,26 @@ public class MainActivity extends AppCompatActivity {
                     return;
                 }
 
-                // Live load succeeded: back online, navigation allowed again.
-                offlineMode = false;
-                showOffline(false);
-                String path = Uri.parse(url).getPath();
-                if (path == null || path.isEmpty() || path.equals("/")) {
-                    view.evaluateJavascript(SNAPSHOT_JS, null);
-                }
+                // Make sure this really is one of our pages (each has #net-bar). A
+                // browser error page re-shown from history/cache is not, and must
+                // never be treated as "online" or saved as the dashboard.
+                final String finishedUrl = url;
+                view.evaluateJavascript("!!document.getElementById('net-bar')", value -> {
+                    if (!"true".equals(value)) {
+                        offlineMode = true;
+                        if (!showingSnapshot && !loadSnapshotIfAvailable()) {
+                            showOffline(true);
+                        }
+                        return;
+                    }
+                    // Live load succeeded: back online, navigation allowed again.
+                    offlineMode = false;
+                    showOffline(false);
+                    String path = Uri.parse(finishedUrl).getPath();
+                    if (path == null || path.isEmpty() || path.equals("/")) {
+                        view.evaluateJavascript(SNAPSHOT_JS, null);
+                    }
+                });
             }
         });
 
@@ -214,10 +231,19 @@ public class MainActivity extends AppCompatActivity {
     private class CacheBridge {
         @JavascriptInterface
         public void saveSnapshot(String html) {
-            if (html != null && html.length() > 200) {
+            if (isValidSnapshot(html)) {
                 writeSnapshot(html);
             }
         }
+    }
+
+    /** A usable snapshot is the real dashboard, never a browser error page. */
+    private static boolean isValidSnapshot(String html) {
+        return html != null
+            && html.length() > 1000
+            && html.contains("balance-card")
+            && !html.contains("net::ERR")
+            && !html.contains("Webpage not available");
     }
 
     private void writeSnapshot(String html) {
@@ -243,7 +269,10 @@ public class MainActivity extends AppCompatActivity {
 
     private boolean loadSnapshotIfAvailable() {
         String html = readSnapshot();
-        if (html == null) {
+        if (!isValidSnapshot(html)) {
+            // Missing or corrupt (e.g. an old build saved an error page): discard
+            // it and fall back to the native offline screen instead.
+            deleteFile(SNAP_FILE);
             return false;
         }
         // Mark the saved page as offline up-front so the "No Internet" banner and
@@ -261,7 +290,9 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (keyCode == KeyEvent.KEYCODE_BACK && web.canGoBack()) {
+        // Offline we only have the dashboard: Back closes the app rather than
+        // stepping back into a page that cannot load.
+        if (keyCode == KeyEvent.KEYCODE_BACK && !offlineMode && web.canGoBack()) {
             web.goBack();
             return true;
         }

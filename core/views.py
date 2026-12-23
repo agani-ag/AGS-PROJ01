@@ -176,7 +176,8 @@ def dashboard(request):
 
 @login_required
 def search(request):
-    """Global search across sales, products, ledger, purchases and expenses."""
+    """Global search (same look as the app's Search screen), across sales,
+    products, supplier ledger, purchases and expenses."""
     q = (request.GET.get("q") or "").strip()
     results = []
     if q:
@@ -185,64 +186,45 @@ def search(request):
         def has(*vals):
             return any(v is not None and ql in str(v).lower() for v in vals)
 
-        def fdate(dt):
-            try:
-                return timezone.localtime(dt).strftime("%d/%m/%Y") if dt else ""
-            except Exception:
-                return ""
+        def add(kind, title, amount, url):
+            icon, color, chip = SEARCH_KINDS[kind]
+            results.append({"title": title, "amount": f"\u20b9 {amount or 0:g}",
+                            "icon": icon, "color": color, "chip": chip, "url": url})
 
         for s in models.Sale.objects.all():
             item_names = " ".join(str(it.get("name", "")) for it in (s.items or []))
             if has(s.invoice_no, s.customer, s.mobile, s.payment_type, item_names):
-                results.append({
-                    "cat": "Sales",
-                    "title": f"{s.invoice_no or 'Sale'} \u2014 {s.customer or 'Walk-in'}",
-                    "sub": f"{s.mobile or ''}  \u2022  \u20b9{s.total:g}  \u2022  {fdate(s.date)}".strip(),
-                    "url": "sales_history",
-                })
+                add("sale", s.customer or "Walk-in", s.total, "sales_history")
         for p in models.Product.objects.all():
             if has(p.name):
-                results.append({
-                    "cat": "Products", "title": p.name,
-                    "sub": f"Stock {p.stock:g}  \u2022  \u20b9{p.rate_per_bag:g}/bag",
-                    "url": "products",
-                })
+                add("product", p.name, p.rate_per_bag, "products")
         for r in models.SupplierLedger.objects.all():
             if has(r.product, r.payment_type, r.bill_date):
-                results.append({
-                    "cat": "Supplier Ledger", "title": r.product or "Entry",
-                    "sub": f"\u20b9{r.amount:g}  \u2022  {r.bags:g} bags  \u2022  {r.bill_date}",
-                    "url": "supplier_ledger",
-                })
+                add("supplier", r.product or "Supplier entry", r.amount, "supplier_ledger")
         for r in models.Purchase.objects.all():
             if has(r.company, r.product, r.driver_name, r.vehicle_number, r.date):
                 title = f"{r.company or ''} {r.product or ''}".strip() or "Purchase"
-                results.append({
-                    "cat": "Purchases", "title": title,
-                    "sub": f"\u20b9{r.total_cost:g}  \u2022  {r.bags:g} bags  \u2022  {r.date}",
-                    "url": "purchases",
-                })
+                add("purchase", title, r.total_cost, "purchases")
         for r in models.PersonalExpense.objects.all():
             if has(r.title, r.note, r.date):
-                results.append({
-                    "cat": "Personal Expenses", "title": r.title or "Expense",
-                    "sub": f"\u20b9{r.amount:g}  \u2022  {r.date}",
-                    "url": "personal",
-                })
+                add("personal", r.title or "Expense", r.amount, "personal")
         for r in models.Expense.objects.all():
             if has(r.title, r.staff_name, r.note, r.type, r.date):
-                results.append({
-                    "cat": "Expenses", "title": r.title or r.type or "Expense",
-                    "sub": f"\u20b9{r.amount:g}  \u2022  {r.date}",
-                    "url": "expenses",
-                })
+                add("expense", r.title or r.type or "Expense", r.amount, "expenses")
 
-    groups = {}
-    for r in results:
-        groups.setdefault(r["cat"], []).append(r)
-    grouped = [{"cat": k, "items": v} for k, v in groups.items()]
-    return render(request, "search.html",
-                  {"q": q, "groups": grouped, "count": len(results)})
+    tpl = "_search_results.html" if request.GET.get("partial") else "search.html"
+    return render(request, tpl, {"q": q, "results": results})
+
+
+# kind -> (icon, colour class, chip label)
+SEARCH_KINDS = {
+    "sale": ("receipt", "green", "SALE"),
+    "product": ("box", "blue", "PRODUCT"),
+    "supplier": ("list", "purple", "SUPPLIER"),
+    "purchase": ("cart", "orange", "PURCHASE"),
+    "personal": ("moneyoff", "amber", "PERSONAL"),
+    "expense": ("wallet", "red", "EXPENSE"),
+}
 
 
 # ---------------------------------------------------------------- lists

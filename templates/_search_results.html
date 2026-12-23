@@ -1,0 +1,12 @@
+{% for r in results %}
+<a class="s-card" href="{% url r.url %}">
+  <span class="s-ico s-{{ r.color }}">{% include 'icons.html' with name=r.icon %}</span>
+  <span class="s-main">
+    <span class="s-title">{{ r.title }}</span>
+    <span class="s-amt s-{{ r.color }}">{{ r.amount }}</span>
+  </span>
+  <span class="s-chip">{{ r.chip }}</span>
+</a>
+{% empty %}
+<div class="s-none">No Results</div>
+{% endfor %}

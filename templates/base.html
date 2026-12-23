@@ -11,10 +11,11 @@
 <link rel="apple-touch-icon" href="{% static 'img/icon-192.png' %}">
 <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
-<body>
+<body class="{% block bodyclass %}{% endblock %}">
 <div id="net-bar" class="net-bar">&#9888; No Internet &mdash; showing last saved data</div>
 {% if user.is_authenticated %}
 <input type="checkbox" id="drawer-toggle" class="drawer-toggle" hidden>
+{% block topbar %}
 <header class="topbar">
   <label for="drawer-toggle" class="icon-btn menu-btn" aria-label="Menu">
     <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14.5v6M14.5 17.5h6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
@@ -28,6 +29,7 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 7V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-2" stroke-linecap="round"/><path d="M11 12h10M18 9l3 3-3 3" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </a>
 </header>
+{% endblock %}
 
 <label for="drawer-toggle" class="scrim"></label>
 <nav class="drawer">

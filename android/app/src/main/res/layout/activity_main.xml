@@ -15,16 +15,6 @@
             android:layout_height="match_parent" />
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-    <ProgressBar
-        android:id="@+id/progress"
-        style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top"
-        android:max="100"
-        android:progress="0"
-        android:progressTint="@color/brand_green"
-        android:visibility="gone" />
 
     <!-- Offline / error state -->
     <LinearLayout

@@ -14,7 +14,6 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.ProgressBar;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
@@ -54,7 +53,6 @@ public class MainActivity extends AppCompatActivity {
 
     private WebView web;
     private SwipeRefreshLayout swipe;
-    private ProgressBar progress;
     private View offline;
     private String startUrl;
     private boolean loadError = false;
@@ -103,7 +101,6 @@ public class MainActivity extends AppCompatActivity {
         startUrl = getString(R.string.start_url);
         web = findViewById(R.id.webview);
         swipe = findViewById(R.id.swipe);
-        progress = findViewById(R.id.progress);
         offline = findViewById(R.id.offline);
         findViewById(R.id.retry).setOnClickListener(v -> reload());
 
@@ -123,13 +120,7 @@ public class MainActivity extends AppCompatActivity {
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
 
-        web.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public void onProgressChanged(WebView view, int newProgress) {
-                progress.setProgress(newProgress);
-                progress.setVisibility(newProgress < 100 ? View.VISIBLE : View.GONE);
-            }
-        });
+        web.setWebChromeClient(new WebChromeClient());
 
         web.setWebViewClient(new WebViewClient() {
             @Override

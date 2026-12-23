@@ -205,6 +205,27 @@ def money(v):
 
 
 # ---------------------------------------------------------------- dashboard
+def _local_date(value):
+    """Date of a stored date string: plain 'YYYY-MM-DD' (form entries) or a
+    full ISO timestamp (imported rows, UTC) taken in local time."""
+    from datetime import datetime
+    try:
+        dt = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return timezone.localtime(dt).date() if timezone.is_aware(dt) else dt.date()
+
+
+def month_purchases_total(today=None):
+    today = today or timezone.localdate()
+    total = 0
+    for date_str, cost in models.Purchase.objects.values_list("date", "total_cost"):
+        d = _local_date(date_str)
+        if d and (d.year, d.month) == (today.year, today.month):
+            total += cost or 0
+    return total
+
+
 @login_required
 def dashboard(request):
     sales_total = models.Sale.objects.aggregate(s=Sum("total"))["s"] or 0
@@ -213,6 +234,7 @@ def dashboard(request):
     # Dashboard "Expenses" tile shows personal expenditure; "Purchases" its own tile.
     expenses_total = models.PersonalExpense.objects.aggregate(s=Sum("amount"))["s"] or 0
     purchases_total = models.Purchase.objects.aggregate(s=Sum("total_cost"))["s"] or 0
+    month_purchases = month_purchases_total()
     add, out = stock_totals()
     balance_stock = add - out
     current_balance = sales_total - business_expenses
@@ -229,6 +251,7 @@ def dashboard(request):
         ("Stock History", f"{out:g} Bags", "red", "stock_history", "box"),
         ("Expenses", f"\u20b9{expenses_total:g}", "amber", "personal", "moneyoff"),
         ("Purchases", f"\u20b9{purchases_total:g}", "orange", "purchases", "cart"),
+        ("Monthly Purchases", f"\u20b9{month_purchases:g}", "orange", "purchases", "cart"),
         ("Today Balance", f"\u20b9{today_total:g}", "teal", "today_summary", "wallet"),
         ("Monthly Balance", f"\u20b9{month_total:g}", "purple", "monthly_summary", "wallet"),
     ]

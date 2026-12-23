@@ -3,6 +3,8 @@ import json
 from django.conf import settings
 from django.db import models
 
+from .templatetags.money import inr
+
 
 class Product(models.Model):
     # Seeded from sale line-items (the app stores product id/name/price on each sale).
@@ -70,7 +72,7 @@ class Sale(models.Model):
         """Readable payment summary, e.g. 'Online · GPay ₹150, Other ₹1000'."""
         parts = self.pay_breakdown
         if parts:
-            return "Online · " + ", ".join(f"{m} \u20b9{v:g}" for m, v in parts)
+            return "Online · " + ", ".join(f"{m} \u20b9{inr(v)}" for m, v in parts)
         return self.pay_mode
 
     @property

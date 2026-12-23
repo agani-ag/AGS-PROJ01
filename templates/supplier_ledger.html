@@ -18,17 +18,17 @@
     <span class="live-badge">&bull; LIVE</span>
   </div>
   <div class="led-grid">
-    <div><div class="lg-l">Total Amount</div><div class="lg-v t-green">₹{{ total_amount|floatformat:0 }}</div></div>
-    <div><div class="lg-l">Bal</div><div class="lg-v t-red">₹{{ pending|floatformat:0 }}</div></div>
-    <div><div class="lg-l">Closed</div><div class="lg-v t-green">₹{{ closed|floatformat:0 }}</div></div>
+    <div><div class="lg-l">Total Amount</div><div class="lg-v t-green">₹{{ total_amount|inr:0 }}</div></div>
+    <div><div class="lg-l">Bal</div><div class="lg-v t-red">₹{{ pending|inr:0 }}</div></div>
+    <div><div class="lg-l">Closed</div><div class="lg-v t-green">₹{{ closed|inr:0 }}</div></div>
     <div><div class="lg-l">Bags</div><div class="lg-v t-blue">{{ bags|floatformat:0 }}</div></div>
     <div><div class="lg-l">Kg</div><div class="lg-v t-orange">{{ kg|floatformat:0 }}</div></div>
     <div><div class="lg-l">Date</div><div class="lg-v">{{ today_label }}</div></div>
   </div>
   <div class="led-pills">
-    <div class="lp"><div class="lp-l">Cash</div><div class="lp-v t-green">₹{{ cash|floatformat:0 }}</div></div>
-    <div class="lp"><div class="lp-l">Online</div><div class="lp-v t-blue">₹{{ online|floatformat:0 }}</div></div>
-    <div class="lp lp-m"><div class="lp-l">Monthly</div><div class="lp-v t-orange">₹{{ monthly|floatformat:0 }}</div></div>
+    <div class="lp"><div class="lp-l">Cash</div><div class="lp-v t-green">₹{{ cash|inr:0 }}</div></div>
+    <div class="lp"><div class="lp-l">Online</div><div class="lp-v t-blue">₹{{ online|inr:0 }}</div></div>
+    <div class="lp lp-m"><div class="lp-l">Monthly</div><div class="lp-v t-orange">₹{{ monthly|inr:0 }}</div></div>
   </div>
 </div>
 
@@ -40,7 +40,7 @@
     <div class="grp-ico"><svg viewBox="0 0 24 24"><path d="M3 7h18v3H3zM4 10h16v10H4zM9 14h6"/></svg></div>
     <div class="grp-body">
       <div class="grp-title">{{ g.product }}</div>
-      <div class="grp-sub">{{ g.bags|floatformat:0 }} Bags &nbsp;|&nbsp; ₹{{ g.amount|floatformat:0 }} Total</div>
+      <div class="grp-sub">{{ g.bags|floatformat:0 }} Bags &nbsp;|&nbsp; ₹{{ g.amount|inr:0 }} Total</div>
     </div>
     <span class="grp-chev">&rsaquo;</span>
   </summary>
@@ -49,7 +49,7 @@
     {% for e in g.entries %}
     <div class="ge-row">
       <span>{{ e.bill_date|default:"—" }}</span>
-      <span class="t-green">₹{{ e.amount|floatformat:0 }}</span>
+      <span class="t-green">₹{{ e.amount|inr:0 }}</span>
       <span>{{ e.bags|floatformat:0 }}</span>
       <span>{{ e.kg|floatformat:0 }}</span>
     </div>

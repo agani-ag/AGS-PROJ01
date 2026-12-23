@@ -51,6 +51,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "core.context.shop",
             ],
+            "builtins": ["core.templatetags.money"],  # {{ x|inr }} everywhere
         },
     },
 ]

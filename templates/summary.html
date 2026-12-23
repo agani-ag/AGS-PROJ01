@@ -12,9 +12,9 @@
     <span class="bt-cal"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg></span>
   </div>
   <div class="bt-grid">
-    <div><div class="bt-l">Sales</div><div class="bt-v t-green">₹{{ current.sales|floatformat:0 }}</div></div>
-    <div><div class="bt-l">Exp</div><div class="bt-v t-red">₹{{ current.exp|floatformat:0 }}</div></div>
-    <div><div class="bt-l">Bal</div><div class="bt-v t-blue">₹{{ current.bal|floatformat:0 }}</div></div>
+    <div><div class="bt-l">Sales</div><div class="bt-v t-green">₹{{ current.sales|inr:0 }}</div></div>
+    <div><div class="bt-l">Exp</div><div class="bt-v t-red">₹{{ current.exp|inr:0 }}</div></div>
+    <div><div class="bt-l">Bal</div><div class="bt-v t-blue">₹{{ current.bal|inr:0 }}</div></div>
   </div>
 </div>
 
@@ -26,11 +26,11 @@
   <div class="day-body">
     <div class="day-date">{{ b.label }}</div>
     <div class="day-chips">
-      <span class="dchip dc-s">S: ₹{{ b.sales|floatformat:0 }}</span>
-      <span class="dchip dc-e">E: ₹{{ b.exp|floatformat:0 }}</span>
+      <span class="dchip dc-s">S: ₹{{ b.sales|inr:0 }}</span>
+      <span class="dchip dc-e">E: ₹{{ b.exp|inr:0 }}</span>
     </div>
   </div>
-  <div class="day-amt t-green">₹{{ b.bal|floatformat:0 }}</div>
+  <div class="day-amt t-green">₹{{ b.bal|inr:0 }}</div>
 </div>
 {% empty %}
 <div class="empty">No previous records.</div>

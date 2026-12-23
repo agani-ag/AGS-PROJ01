@@ -28,7 +28,7 @@
   {% for p in rows %}{% if p.stock %}
   <div class="row">
     <div class="r-main"><div class="r-title">{{ p.name }}</div>
-      <div class="r-sub">Rate ₹{{ p.rate_per_bag|floatformat:0 }} / bag</div></div>
+      <div class="r-sub">Rate ₹{{ p.rate_per_bag|inr:0 }} / bag</div></div>
     <div class="r-amt t-blue">{{ p.stock|floatformat:0 }} Bags</div>
   </div>
   {% endif %}{% empty %}{% endfor %}

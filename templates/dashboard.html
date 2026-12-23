@@ -9,10 +9,10 @@
     <span class="live">● LIVE</span><span class="offpill">● OFFLINE</span>
   </div>
   <div class="bc-label">Current Balance</div>
-  <div class="bc-amount">₹{{ current_balance|floatformat:2 }}</div>
+  <div class="bc-amount">₹{{ current_balance|inr:2 }}</div>
   <div class="bc-mini">
-    <div class="mini"><span>Sales</span><b class="t-green">₹{{ sales_total|floatformat:0 }}</b></div>
-    <div class="mini"><span>Expenses</span><b class="t-red">₹{{ expenses_total|floatformat:0 }}</b></div>
+    <div class="mini"><span>Sales</span><b class="t-green">₹{{ sales_total|inr:0 }}</b></div>
+    <div class="mini"><span>Expenses</span><b class="t-red">₹{{ expenses_total|inr:0 }}</b></div>
     <div class="mini"><span>Stock</span><b class="t-blue">{{ stock_bags|floatformat:0 }} Bags</b></div>
   </div>
 </section>

@@ -3,7 +3,7 @@
 {% block content %}
 {% include '_head.html' with title='Purchase Entries' %}
 <div class="stat-row">
-  <div class="stat"><div class="s-label">Total Purchases</div><div class="s-value t-amber">₹{{ total|floatformat:0 }}</div></div>
+  <div class="stat"><div class="s-label">Total Purchases</div><div class="s-value t-amber">₹{{ total|inr:0 }}</div></div>
   <div class="stat"><div class="s-label">Entries</div><div class="s-value">{{ rows|length }}</div></div>
 </div>
 <div class="listcard">
@@ -17,7 +17,7 @@
         {% if r.driver_name %}<span class="chip">{{ r.driver_name }}</span>{% endif %}
       </div>
     </div>
-    <div class="r-amt t-amber">₹{{ r.total_cost|floatformat:0 }}</div>
+    <div class="r-amt t-amber">₹{{ r.total_cost|inr:0 }}</div>
   </div>
   {% empty %}<div class="empty">No purchase entries.</div>{% endfor %}
 </div>

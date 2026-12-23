@@ -44,7 +44,7 @@
     <button type="button" class="prod-card" data-pk="{{ p.pk }}" data-name="{{ p.name }}"
             data-rate="{{ p.rate_per_bag }}" data-unit="{{ p.unit }}">
       <span class="pc-name">{{ p.name }}</span>
-      <span class="pc-rate">₹{{ p.rate_per_bag|floatformat:0 }}</span>
+      <span class="pc-rate">₹{{ p.rate_per_bag|inr:0 }}</span>
     </button>
     {% empty %}<div class="empty">No products. Add products first.</div>{% endfor %}
   </div>
@@ -68,8 +68,14 @@
   var cart={};                       // pk -> {name, rate, qty}
   var cartEl=document.getElementById('cart');
   var hidden=document.getElementById('hidden-items');
-  function money(n){ return '₹'+(Math.round(n*100)/100).toFixed(2); }
-  function money0(n){ return '₹'+(n%1?n.toFixed(2):n); }
+  // Indian grouping: 1,92,700.00 (last 3 digits, then pairs)
+  function inr(n, places){
+    var t=Math.abs(n).toFixed(places), parts=t.split('.'), w=parts[0];
+    if(w.length>3){ w=w.slice(0,-3).replace(/\B(?=(\d{2})+(?!\d))/g,',')+','+w.slice(-3); }
+    return (n<0&&Number(t)!==0?'-':'')+w+(parts[1]?'.'+parts[1]:'');
+  }
+  function money(n){ return '₹'+inr(Math.round(n*100)/100,2); }
+  function money0(n){ return '₹'+inr(n,n%1?2:0); }
 
   function clock(){
     var d=new Date();

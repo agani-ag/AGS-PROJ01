@@ -13,6 +13,7 @@ from django.http import HttpResponse
 from django.shortcuts import render, redirect
 from django.utils import timezone
 from . import models
+from .templatetags.money import inr
 
 
 # ---------------------------------------------------------------- offline (PWA)
@@ -246,14 +247,14 @@ def dashboard(request):
     tiles = [
         ("Total Stock", f"{add:g} Bags", "blue", "total_stock", "box"),
         ("Balance Stock", f"{balance_stock:g} Bags", "indigo", "balance_stock", "box"),
-        ("Sales", f"\u20b9{sales_total:g}", "green", "sales_history", "cash"),
+        ("Sales", f"\u20b9{inr(sales_total)}", "green", "sales_history", "cash"),
         ("Stock Sales History", f"{out:g} Bags", "green", "sales_history", "cash"),
         ("Stock History", f"{out:g} Bags", "red", "stock_history", "box"),
-        ("Expenses", f"\u20b9{expenses_total:g}", "amber", "personal", "moneyoff"),
-        ("Purchases", f"\u20b9{purchases_total:g}", "orange", "purchases", "cart"),
-        ("Monthly Purchases", f"\u20b9{month_purchases:g}", "orange", "purchases", "cart"),
-        ("Today Balance", f"\u20b9{today_total:g}", "teal", "today_summary", "wallet"),
-        ("Monthly Balance", f"\u20b9{month_total:g}", "purple", "monthly_summary", "wallet"),
+        ("Expenses", f"\u20b9{inr(expenses_total)}", "amber", "personal", "moneyoff"),
+        ("Purchases", f"\u20b9{inr(purchases_total)}", "orange", "purchases", "cart"),
+        ("Monthly Purchases", f"\u20b9{inr(month_purchases)}", "orange", "purchases", "cart"),
+        ("Today Balance", f"\u20b9{inr(today_total)}", "teal", "today_summary", "wallet"),
+        ("Monthly Balance", f"\u20b9{inr(month_total)}", "purple", "monthly_summary", "wallet"),
     ]
     ctx = {
         "sales_total": sales_total, "expenses_total": expenses_total,
@@ -277,7 +278,7 @@ def search(request):
 
         def add(kind, title, amount, url):
             icon, color, chip = SEARCH_KINDS[kind]
-            results.append({"title": title, "amount": f"\u20b9 {amount or 0:g}",
+            results.append({"title": title, "amount": f"\u20b9 {inr(amount)}",
                             "icon": icon, "color": color, "chip": chip, "url": url})
 
         for s in models.Sale.objects.all():
@@ -736,7 +737,7 @@ def new_sale(request):
                 mobile=_s(request, "mobile"),
                 payment_type=_s(request, "payment_type", "Cash") or "Cash",
                 total=total, items=items, created_at=now)
-            messages.success(request, f"Bill saved \u2014 \u20b9{total:g}.")
+            messages.success(request, f"Bill saved \u2014 \u20b9{inr(total)}.")
         else:
             messages.error(request, "Add at least one item.")
             return redirect("sales")

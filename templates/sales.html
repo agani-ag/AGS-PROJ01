@@ -4,27 +4,27 @@
 {% include '_head.html' with title='Stock Sales History' %}
 
 <div class="sum-card green">
-  <div class="sc-col"><div class="sc-l">Total</div><div class="sc-v t-green">₹{{ total|floatformat:0 }}</div></div>
-  <div class="sc-col"><div class="sc-l">Cash</div><div class="sc-v t-green">₹{{ cash_total|floatformat:0 }}</div></div>
-  <div class="sc-col"><div class="sc-l">Online</div><div class="sc-v t-blue">₹{{ online_total|floatformat:0 }}</div></div>
+  <div class="sc-col"><div class="sc-l">Total</div><div class="sc-v t-green">₹{{ total|inr:0 }}</div></div>
+  <div class="sc-col"><div class="sc-l">Cash</div><div class="sc-v t-green">₹{{ cash_total|inr:0 }}</div></div>
+  <div class="sc-col"><div class="sc-l">Online</div><div class="sc-v t-blue">₹{{ online_total|inr:0 }}</div></div>
 </div>
 
 <div class="sum-card blue">
   <div class="sc-title">Today's Online Breakdown</div>
   <div class="sc-grid4">
-    <div><div class="sc-l">PhonePe</div><div class="sc-v t-indigo">₹{{ today_methods.PhonePe|floatformat:0 }}</div></div>
-    <div><div class="sc-l">GPay</div><div class="sc-v t-indigo">₹{{ today_methods.GPay|floatformat:0 }}</div></div>
-    <div><div class="sc-l">Paytm</div><div class="sc-v t-indigo">₹{{ today_methods.Paytm|floatformat:0 }}</div></div>
-    <div><div class="sc-l">Cash</div><div class="sc-v t-indigo">₹{{ today_cash|floatformat:0 }}</div></div>
+    <div><div class="sc-l">PhonePe</div><div class="sc-v t-indigo">₹{{ today_methods.PhonePe|inr:0 }}</div></div>
+    <div><div class="sc-l">GPay</div><div class="sc-v t-indigo">₹{{ today_methods.GPay|inr:0 }}</div></div>
+    <div><div class="sc-l">Paytm</div><div class="sc-v t-indigo">₹{{ today_methods.Paytm|inr:0 }}</div></div>
+    <div><div class="sc-l">Cash</div><div class="sc-v t-indigo">₹{{ today_cash|inr:0 }}</div></div>
   </div>
 </div>
 
 <div class="sum-card blue">
   <div class="sc-title">Today's Summary</div>
   <div class="sc-grid3">
-    <div><div class="sc-l">Today Total</div><div class="sc-v">₹{{ today_total|floatformat:0 }}</div></div>
-    <div><div class="sc-l">Cash</div><div class="sc-v t-green">₹{{ today_cash|floatformat:0 }}</div></div>
-    <div><div class="sc-l">Online</div><div class="sc-v t-blue">₹{{ today_online|floatformat:0 }}</div></div>
+    <div><div class="sc-l">Today Total</div><div class="sc-v">₹{{ today_total|inr:0 }}</div></div>
+    <div><div class="sc-l">Cash</div><div class="sc-v t-green">₹{{ today_cash|inr:0 }}</div></div>
+    <div><div class="sc-l">Online</div><div class="sc-v t-blue">₹{{ today_online|inr:0 }}</div></div>
   </div>
 </div>
 
@@ -40,11 +40,11 @@
       </div>
       {% if s.pay_breakdown %}
       <div class="pay-break">
-        {% for m, v in s.pay_breakdown %}<span class="pb">{{ m }} ₹{{ v|floatformat:0 }}</span>{% endfor %}
+        {% for m, v in s.pay_breakdown %}<span class="pb">{{ m }} ₹{{ v|inr:0 }}</span>{% endfor %}
       </div>
       {% endif %}
     </div>
-    <div class="r-amt t-green">₹{{ s.total|floatformat:0 }}</div>
+    <div class="r-amt t-green">₹{{ s.total|inr:0 }}</div>
   </div>
   {% empty %}<div class="empty">No sales yet.</div>{% endfor %}
 </div>

@@ -3,14 +3,14 @@
 {% block content %}
 {% include '_head.html' with title='Expenses & Salary' %}
 <div class="stat-row">
-  <div class="stat"><div class="s-label">Total Expenses</div><div class="s-value t-amber">₹{{ total|floatformat:0 }}</div></div>
+  <div class="stat"><div class="s-label">Total Expenses</div><div class="s-value t-amber">₹{{ total|inr:0 }}</div></div>
   <div class="stat"><div class="s-label">Entries</div><div class="s-value">{{ rows|length }}</div></div>
 </div>
 <div class="listcard">
   {% for r in rows %}
   <div class="row"><div class="r-main"><div class="r-title">{{ r.title|default:r.staff_name }}</div>
     <div class="r-sub">{{ r.type }} · {{ r.date }}</div></div>
-    <div class="r-amt t-amber">₹{{ r.amount|floatformat:0 }}</div></div>
+    <div class="r-amt t-amber">₹{{ r.amount|inr:0 }}</div></div>
   {% empty %}<div class="empty">No expenses added.</div>{% endfor %}
 </div>
 {% include '_fab.html' with url='expense_add' label='Add' %}

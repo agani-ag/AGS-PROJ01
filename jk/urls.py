@@ -7,6 +7,7 @@ urlpatterns = [
     path("django-admin/", admin.site.urls),
     path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"),
+    path("lang/", views.set_lang, name="set_lang"),
     path("sw.js", views.service_worker, name="service_worker"),
     path("", views.dashboard, name="dashboard"),
     path("search/", views.search, name="search"),

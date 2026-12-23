@@ -454,3 +454,11 @@ body.search-page .content{padding:16px 16px 40px}
 .adm-switch.on i{left:25px}
 .login-card form.adm-out{margin-top:18px;align-items:center}
 .adm-link{background:none;border:0;color:#888;font-size:14px;text-decoration:underline;cursor:pointer}
+
+/* ---------- Tamil ---------- */
+.unit{font-size:.62em;font-weight:700}
+html[lang=ta] .lang{font-size:19px}
+.brand{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mini b .unit{display:block;font-size:.72em}
+html[lang=ta] .tile-label,html[lang=ta] .mini span{font-size:.92em}
+html[lang=ta] form.entry .fl{font-size:12px}

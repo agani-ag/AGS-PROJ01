@@ -16,7 +16,7 @@
     <input type="tel" name="mobile" placeholder="Mobile Number">
   </div>
   <select name="unit" id="f-unit" class="unit-dd">
-    <option>Bags</option><option>Kg</option><option>Ton</option>
+    <option value="Bags">Bags</option><option value="Kg">Kg</option><option value="Ton">Ton</option>
   </select>
 
   <!-- live receipt preview -->
@@ -91,7 +91,7 @@
   });
   Array.prototype.forEach.call(document.getElementsByName('payment_type'),function(r){
     r.addEventListener('change',function(){
-      document.getElementById('r-pay').textContent=r.value.toUpperCase();
+      document.getElementById('r-pay').textContent=r.nextElementSibling.textContent.toUpperCase();
     });
   });
   document.getElementById('f-unit').addEventListener('change',function(e){

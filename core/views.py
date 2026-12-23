@@ -965,3 +965,20 @@ def owner_admin(request):
     resp["Cache-Control"] = "no-store"
     resp["X-Robots-Tag"] = "noindex, nofollow"
     return resp
+
+
+# ---------------------------------------------------------------- language
+def set_lang(request):
+    """The EN / தமிழ் button: switch the language and come back to the page."""
+    from django.utils.http import url_has_allowed_host_and_scheme
+    from .i18n import COOKIE
+    lang = request.GET.get("to")
+    if lang not in ("en", "ta"):
+        lang = "en" if request.COOKIES.get(COOKIE) == "ta" else "ta"
+    nxt = request.GET.get("next") or "/"
+    if not url_has_allowed_host_and_scheme(nxt, {request.get_host()}, request.is_secure()):
+        nxt = "/"
+    resp = redirect(nxt)
+    resp.set_cookie(COOKIE, lang, max_age=5 * 365 * 24 * 3600, samesite="Lax",
+                    secure=request.is_secure())
+    return resp

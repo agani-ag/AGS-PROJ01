@@ -21,3 +21,25 @@ class MaintenanceMiddleware:
             resp["Cache-Control"] = "no-store"
             return resp
         return self.get_response(request)
+
+
+class LanguageMiddleware:
+    """Tamil / English: rewrites finished HTML pages into Tamil when the
+    visitor picked Tamil with the language button (see core/i18n.py)."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from .i18n import COOKIE, translate_html
+        request.LANG = "ta" if request.COOKIES.get(COOKIE) == "ta" else "en"
+        response = self.get_response(request)
+        if (request.LANG == "ta" and not response.streaming
+                and response.get("Content-Type", "").startswith("text/html")):
+            charset = response.charset or "utf-8"
+            response.content = translate_html(response.content.decode(charset)).encode(charset)
+            if response.has_header("Content-Length"):
+                response["Content-Length"] = str(len(response.content))
+        if response.get("Content-Type", "").startswith("text/html"):
+            response.setdefault("Vary", "Cookie")
+        return response

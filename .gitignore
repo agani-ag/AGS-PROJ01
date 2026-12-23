@@ -121,4 +121,5 @@ android/build/
 .gradle/
 *.jks
 *.keystore
+android/keystore.properties
 *.cxx

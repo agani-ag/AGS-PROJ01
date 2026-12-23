@@ -354,3 +354,11 @@ form.bill{margin-bottom:90px}
 .set-form{display:flex;flex-direction:column;gap:12px;padding:0 18px 18px}
 .set-reset{padding:0}
 .set-reset .set-rowbtn{margin:0}
+
+/* ======== Offline banner (PWA / WebView fallback) ======== */
+.net-bar{position:fixed;top:0;left:0;right:0;z-index:300;display:none;
+  background:#b45309;color:#fff;text-align:center;font-weight:700;font-size:14px;
+  padding:9px 12px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+body.offline .net-bar{display:block}
+body.offline{padding-top:38px}
+body.offline .topbar{top:38px}

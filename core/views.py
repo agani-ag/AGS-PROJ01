@@ -6,9 +6,65 @@ from django.contrib.auth import (authenticate, login as dj_login,
                                  logout as dj_logout, update_session_auth_hash)
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
+from django.http import HttpResponse
 from django.shortcuts import render, redirect
 from django.utils import timezone
 from . import models
+
+
+# ---------------------------------------------------------------- offline (PWA)
+SW_JS = r"""
+const CACHE = 'jk-cache-v1';
+const ASSETS = [
+  '/static/css/app.css',
+  '/static/manifest.webmanifest',
+  '/static/img/icon-192.png'
+];
+self.addEventListener('install', function (e) {
+  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return c.addAll(ASSETS).catch(function () {});
+  }));
+});
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (ks) {
+    return Promise.all(ks.map(function (k) { if (k !== CACHE) return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+self.addEventListener('fetch', function (e) {
+  var req = e.request;
+  if (req.method !== 'GET') return;
+  var url = new URL(req.url);
+  if (url.origin !== location.origin) return;
+  if (url.pathname.startsWith('/static/')) {
+    e.respondWith(caches.match(req).then(function (c) {
+      return c || fetch(req).then(function (r) {
+        var cp = r.clone(); caches.open(CACHE).then(function (ca) { ca.put(req, cp); });
+        return r;
+      });
+    }));
+    return;
+  }
+  // pages: try network, save a copy, fall back to cache (then last dashboard)
+  e.respondWith(
+    fetch(req).then(function (r) {
+      if (r && r.ok && r.type === 'basic') {
+        var cp = r.clone(); caches.open(CACHE).then(function (ca) { ca.put(req, cp); });
+      }
+      return r;
+    }).catch(function () {
+      return caches.match(req).then(function (c) { return c || caches.match('/'); });
+    })
+  );
+});
+"""
+
+
+def service_worker(request):
+    resp = HttpResponse(SW_JS, content_type="application/javascript")
+    resp["Service-Worker-Allowed"] = "/"
+    resp["Cache-Control"] = "no-cache"
+    return resp
 
 
 # ---------------------------------------------------------------- form helpers

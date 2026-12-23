@@ -9,6 +9,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -19,7 +20,30 @@ import android.widget.ProgressBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
+import java.io.ByteArrayOutputStream;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+
 public class MainActivity extends AppCompatActivity {
+
+    private static final String SNAP_FILE = "dashboard_offline.html";
+
+    // Builds a self-contained snapshot of the current page: clones the DOM,
+    // inlines every stylesheet, strips <script>/<link>, and hands the HTML to
+    // the native side via the AndroidCache bridge.
+    private static final String SNAPSHOT_JS =
+        "(function(){try{" +
+        "var css='';" +
+        "for(var i=0;i<document.styleSheets.length;i++){try{var r=document.styleSheets[i].cssRules;" +
+        "for(var j=0;j<r.length;j++){css+=r[j].cssText+'\\n';}}catch(e){}}" +
+        "var h=document.documentElement.cloneNode(true);" +
+        "var rm=h.querySelectorAll('script,link[rel=\"stylesheet\"]');" +
+        "for(var k=0;k<rm.length;k++){rm[k].parentNode.removeChild(rm[k]);}" +
+        "var st=document.createElement('style');st.appendChild(document.createTextNode(css));" +
+        "h.getElementsByTagName('head')[0].appendChild(st);" +
+        "var out='<!DOCTYPE html>'+h.outerHTML;" +
+        "if(window.AndroidCache&&AndroidCache.saveSnapshot){AndroidCache.saveSnapshot(out);}" +
+        "}catch(e){}})();";
 
     private WebView web;
     private SwipeRefreshLayout swipe;
@@ -27,8 +51,9 @@ public class MainActivity extends AppCompatActivity {
     private View offline;
     private String startUrl;
     private boolean loadError = false;
+    private boolean showingSnapshot = false;
 
-    @SuppressLint("SetJavaScriptEnabled")
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -50,6 +75,9 @@ public class MainActivity extends AppCompatActivity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMediaPlaybackRequiresUserGesture(false);
 
+        // Native bridge so the page can hand us an offline snapshot to store.
+        web.addJavascriptInterface(new CacheBridge(), "AndroidCache");
+
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
 
@@ -64,7 +92,9 @@ public class MainActivity extends AppCompatActivity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
-                loadError = false;
+                if (!showingSnapshot) {
+                    loadError = false;
+                }
             }
 
             @Override
@@ -85,16 +115,40 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request,
                                         android.webkit.WebResourceError error) {
-                if (request.isForMainFrame()) {
+                // Only the main document failing means "we are offline / unreachable".
+                if (request.isForMainFrame() && !showingSnapshot) {
                     loadError = true;
-                    showOffline(true);
                 }
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
                 swipe.setRefreshing(false);
-                showOffline(loadError);
+
+                // The offline snapshot itself just finished loading: reveal the
+                // "No Internet" banner and keep showing it.
+                if (showingSnapshot) {
+                    showingSnapshot = false;
+                    showOffline(false);
+                    view.evaluateJavascript("document.body.classList.add('offline');", null);
+                    return;
+                }
+
+                // Live load failed: show the last saved dashboard if we have one,
+                // otherwise the plain offline/retry screen.
+                if (loadError) {
+                    if (!loadSnapshotIfAvailable()) {
+                        showOffline(true);
+                    }
+                    return;
+                }
+
+                // Live load succeeded. Save a fresh snapshot of the dashboard.
+                showOffline(false);
+                String path = Uri.parse(url).getPath();
+                if (path == null || path.isEmpty() || path.equals("/")) {
+                    view.evaluateJavascript(SNAPSHOT_JS, null);
+                }
             }
         });
 
@@ -122,11 +176,8 @@ public class MainActivity extends AppCompatActivity {
 
     private void reload() {
         showOffline(false);
-        if (loadError || web.getUrl() == null) {
-            web.loadUrl(startUrl);
-        } else {
-            web.reload();
-        }
+        loadError = false;
+        web.loadUrl(startUrl);
     }
 
     private void showOffline(boolean show) {
@@ -135,6 +186,51 @@ public class MainActivity extends AppCompatActivity {
         if (show) {
             swipe.setRefreshing(false);
         }
+    }
+
+    // ---- offline snapshot storage -------------------------------------------
+
+    private class CacheBridge {
+        @JavascriptInterface
+        public void saveSnapshot(String html) {
+            if (html != null && html.length() > 200) {
+                writeSnapshot(html);
+            }
+        }
+    }
+
+    private void writeSnapshot(String html) {
+        try (FileOutputStream fos = openFileOutput(SNAP_FILE, MODE_PRIVATE)) {
+            fos.write(html.getBytes("UTF-8"));
+        } catch (Exception ignored) {
+        }
+    }
+
+    private String readSnapshot() {
+        try (FileInputStream fis = openFileInput(SNAP_FILE)) {
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = fis.read(buf)) > 0) {
+                bo.write(buf, 0, n);
+            }
+            return bo.toString("UTF-8");
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private boolean loadSnapshotIfAvailable() {
+        String html = readSnapshot();
+        if (html == null) {
+            return false;
+        }
+        showingSnapshot = true;
+        showOffline(false);
+        // Base URL = the site so the page keeps its origin; everything it needs
+        // (CSS) is already inlined, so nothing hits the network.
+        web.loadDataWithBaseURL(startUrl, html, "text/html", "UTF-8", startUrl);
+        return true;
     }
 
     @Override

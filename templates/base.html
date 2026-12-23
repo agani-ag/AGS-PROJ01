@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
 <body>
+<div id="net-bar" class="net-bar">&#9888; No Internet &mdash; showing last saved data</div>
 {% if user.is_authenticated %}
 <input type="checkbox" id="drawer-toggle" class="drawer-toggle" hidden>
 <header class="topbar">
@@ -53,5 +54,16 @@
 {% else %}
 {% block auth %}{% endblock %}
 {% endif %}
+<script>
+(function () {
+  function upd() { document.body.classList.toggle('offline', !navigator.onLine); }
+  window.addEventListener('online', upd);
+  window.addEventListener('offline', upd);
+  upd();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(function () {});
+  }
+})();
+</script>
 </body>
 </html>

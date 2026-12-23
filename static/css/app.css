@@ -362,3 +362,20 @@ form.bill{margin-bottom:90px}
 body.offline .net-bar{display:block}
 body.offline{padding-top:38px}
 body.offline .topbar{top:38px}
+
+/* ---- global search ---- */
+.search-bar{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:16px;
+  box-shadow:var(--shadow);padding:6px 8px 6px 14px;margin-bottom:16px}
+.search-bar .search-ico{width:20px;height:20px;color:var(--mut);flex:none}
+.search-bar .search-ico svg{width:20px;height:20px}
+.search-bar input{flex:1;border:0;outline:0;background:transparent;font-size:16px;color:var(--ink);
+  padding:10px 2px;min-width:0}
+.search-bar .search-go{flex:none;border:0;background:#2fbf71;color:#fff;font-weight:700;
+  padding:10px 16px;border-radius:12px;font-size:14px;cursor:pointer}
+.search-meta{color:var(--mut);font-size:13px;margin:2px 2px 12px}
+.search-group{margin-bottom:6px}
+.search-cat{font-weight:800;font-size:13px;letter-spacing:.3px;color:var(--mut);
+  text-transform:uppercase;margin:4px 4px 8px}
+.row .chev{align-self:center;font-size:22px;color:var(--mut);opacity:.7}
+a.row{color:inherit;text-decoration:none}
+a.row:active{background:#f7f8fa}

@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Search{% endblock %}
+{% block content %}
+{% include '_head.html' with title='Search' %}
+
+<form class="search-bar" method="get" action="{% url 'search' %}">
+  <span class="search-ico">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4" stroke-linecap="round"/></svg>
+  </span>
+  <input type="search" name="q" value="{{ q }}" placeholder="Search bills, customers, products, suppliers…" autofocus autocomplete="off">
+  <button type="submit" class="search-go">Search</button>
+</form>
+
+{% if q %}
+  <div class="search-meta">{{ count }} result{{ count|pluralize }} for &ldquo;{{ q }}&rdquo;</div>
+  {% for g in groups %}
+  <div class="search-group">
+    <div class="search-cat">{{ g.cat }}</div>
+    <div class="listcard">
+      {% for r in g.items %}
+      <a class="row" href="{% url r.url %}">
+        <div class="r-main">
+          <div class="r-title">{{ r.title }}</div>
+          <div class="r-sub">{{ r.sub }}</div>
+        </div>
+        <span class="chev">&rsaquo;</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="empty">No matches found.</div>
+  {% endfor %}
+{% else %}
+  <div class="empty">Type above to search across sales, products, suppliers, purchases and expenses.</div>
+{% endif %}
+{% endblock %}

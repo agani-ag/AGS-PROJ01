@@ -174,6 +174,77 @@ def dashboard(request):
     return render(request, "dashboard.html", ctx)
 
 
+@login_required
+def search(request):
+    """Global search across sales, products, ledger, purchases and expenses."""
+    q = (request.GET.get("q") or "").strip()
+    results = []
+    if q:
+        ql = q.lower()
+
+        def has(*vals):
+            return any(v is not None and ql in str(v).lower() for v in vals)
+
+        def fdate(dt):
+            try:
+                return timezone.localtime(dt).strftime("%d/%m/%Y") if dt else ""
+            except Exception:
+                return ""
+
+        for s in models.Sale.objects.all():
+            item_names = " ".join(str(it.get("name", "")) for it in (s.items or []))
+            if has(s.invoice_no, s.customer, s.mobile, s.payment_type, item_names):
+                results.append({
+                    "cat": "Sales",
+                    "title": f"{s.invoice_no or 'Sale'} \u2014 {s.customer or 'Walk-in'}",
+                    "sub": f"{s.mobile or ''}  \u2022  \u20b9{s.total:g}  \u2022  {fdate(s.date)}".strip(),
+                    "url": "sales_history",
+                })
+        for p in models.Product.objects.all():
+            if has(p.name):
+                results.append({
+                    "cat": "Products", "title": p.name,
+                    "sub": f"Stock {p.stock:g}  \u2022  \u20b9{p.rate_per_bag:g}/bag",
+                    "url": "products",
+                })
+        for r in models.SupplierLedger.objects.all():
+            if has(r.product, r.payment_type, r.bill_date):
+                results.append({
+                    "cat": "Supplier Ledger", "title": r.product or "Entry",
+                    "sub": f"\u20b9{r.amount:g}  \u2022  {r.bags:g} bags  \u2022  {r.bill_date}",
+                    "url": "supplier_ledger",
+                })
+        for r in models.Purchase.objects.all():
+            if has(r.company, r.product, r.driver_name, r.vehicle_number, r.date):
+                title = f"{r.company or ''} {r.product or ''}".strip() or "Purchase"
+                results.append({
+                    "cat": "Purchases", "title": title,
+                    "sub": f"\u20b9{r.total_cost:g}  \u2022  {r.bags:g} bags  \u2022  {r.date}",
+                    "url": "purchases",
+                })
+        for r in models.PersonalExpense.objects.all():
+            if has(r.title, r.note, r.date):
+                results.append({
+                    "cat": "Personal Expenses", "title": r.title or "Expense",
+                    "sub": f"\u20b9{r.amount:g}  \u2022  {r.date}",
+                    "url": "personal",
+                })
+        for r in models.Expense.objects.all():
+            if has(r.title, r.staff_name, r.note, r.type, r.date):
+                results.append({
+                    "cat": "Expenses", "title": r.title or r.type or "Expense",
+                    "sub": f"\u20b9{r.amount:g}  \u2022  {r.date}",
+                    "url": "expenses",
+                })
+
+    groups = {}
+    for r in results:
+        groups.setdefault(r["cat"], []).append(r)
+    grouped = [{"cat": k, "items": v} for k, v in groups.items()]
+    return render(request, "search.html",
+                  {"q": q, "groups": grouped, "count": len(results)})
+
+
 # ---------------------------------------------------------------- lists
 @login_required
 def products(request):

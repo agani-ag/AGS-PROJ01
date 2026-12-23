@@ -8,6 +8,7 @@ urlpatterns = [
     path("logout/", views.logout_view, name="logout"),
     path("sw.js", views.service_worker, name="service_worker"),
     path("", views.dashboard, name="dashboard"),
+    path("search/", views.search, name="search"),
     path("products/", views.products, name="products"),
     path("products/add/", views.product_add, name="product_add"),
     path("sales/", views.new_sale, name="sales"),

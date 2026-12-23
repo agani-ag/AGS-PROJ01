@@ -16,7 +16,7 @@ log = logging.getLogger(__name__)
 
 COOKIE = "jkdev"
 _KEY_OK = re.compile(r"^[A-Za-z0-9_-]{20,40}$")
-SKIP = ("/static/", "/sw.js", "/favicon", "/django-admin")
+SKIP = ("/static/", "/sw.js", "/favicon", "/django-admin", "/status.json")
 
 
 # ---------------------------------------------------------------- device names

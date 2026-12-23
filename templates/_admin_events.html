@@ -1,5 +1,5 @@
 {% for e in events %}
-    <div class="adm-ev{% if not e.ok %} bad{% endif %}">
+    <div class="adm-ev{% if not e.ok %} bad{% endif %}{% if fresh %} fresh{% endif %}" data-id="{{ e.id }}">
       <div class="adm-ev-when">{{ e.at|date:"d/m/Y" }}<br><small>{{ e.at|date:"h:i A" }}</small></div>
       <div class="adm-ev-main">
         <b>{{ e.action }}</b>{% if e.detail %} <span>{{ e.detail }}</span>{% endif %}

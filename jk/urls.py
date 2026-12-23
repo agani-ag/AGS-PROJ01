@@ -9,6 +9,7 @@ urlpatterns = [
     path("logout/", views.logout_view, name="logout"),
     path("lang/", views.set_lang, name="set_lang"),
     path("sw.js", views.service_worker, name="service_worker"),
+    path("status.json", views.site_status, name="site_status"),
     path("", views.dashboard, name="dashboard"),
     path("search/", views.search, name="search"),
     path("products/", views.products, name="products"),

@@ -10,5 +10,18 @@
     <button type="button" class="mt-btn" onclick="location.reload()">Try Again</button>
   </div>
 </div>
-<script>setTimeout(function () { location.reload(); }, 60000);</script>
+<script>
+(function () {
+  // Back to the app by itself as soon as Maintenance Mode is turned off.
+  function check() {
+    if (document.hidden) return;
+    fetch('/status.json?_=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.maintenance === false) location.reload(); })
+      .catch(function () {});
+  }
+  setInterval(check, 10000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+})();
+</script>
 {% endblock %}

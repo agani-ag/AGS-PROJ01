@@ -511,3 +511,7 @@ html[lang=ta] form.entry .fl{font-size:12px}
 .adm-dev-actions{flex-wrap:wrap}
 .adm-rename{flex:1 1 100%}
 .adm-del{margin-left:auto}
+.adm-pulse{color:var(--green);font-size:12.5px;font-weight:700;white-space:nowrap}
+.adm-pulse.off{color:#d93025}
+.adm-ev.fresh{animation:admfresh 3s ease-out}
+@keyframes admfresh{from{background:#d7f5e3}to{background:#fff}}

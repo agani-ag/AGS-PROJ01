@@ -110,6 +110,17 @@
   var fitTimer;
   window.addEventListener('resize', function () { clearTimeout(fitTimer); fitTimer = setTimeout(fitAmounts, 150); });
   document.addEventListener('toggle', fitAmounts, true);   // <details> opened
+  // Maintenance Mode turned on while this page is open: show the maintenance
+  // screen within ~10 s, no refresh needed. Errors (offline) are ignored.
+  function statusCheck() {
+    if (document.hidden || document.body.classList.contains('offline')) return;
+    fetch('/status.json?_=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.maintenance === true) location.reload(); })
+      .catch(function () {});
+  }
+  setInterval(statusCheck, 10000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) statusCheck(); });
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(function () {});
   }

@@ -18,7 +18,7 @@ from .templatetags.money import inr, to_local_date
 
 # ---------------------------------------------------------------- offline (PWA)
 SW_JS = r"""
-const CACHE = 'jk-cache-v2';
+const CACHE = 'jk-cache-v3';
 const ASSETS = [
   '/static/css/app.css',
   '/static/manifest.webmanifest',
@@ -40,6 +40,8 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  // live status checks and the private owner page: always straight to the network, never cached
+  if (url.pathname === '/status.json' || url.pathname.startsWith('/admin')) return;
   if (url.pathname.startsWith('/static/')) {
     // Exact URL from cache, refreshed in the background. The stylesheet URL
     // carries ?v=<hash>, so a changed file is a new URL and is fetched fresh.
@@ -937,14 +939,17 @@ ADMIN_LOG_PAGE = 10
 
 
 def _event_page(request, events, sel):
-    """One page (10) of activity; ?p=2.. for the next pages (lazy loaded)."""
-    p = request.GET.get("p", "1")
-    page = int(p) if p.isdigit() and int(p) > 0 else 1
-    start = (page - 1) * ADMIN_LOG_PAGE
-    rows = list(events[start:start + ADMIN_LOG_PAGE + 1])
-    nxt = f"?p={page + 1}&partial=1" + (f"&device={sel.pk}" if sel else "")
-    return {"events": rows[:ADMIN_LOG_PAGE], "page": page,
-            "has_more": len(rows) > ADMIN_LOG_PAGE, "next_url": nxt}
+    """10 activity entries; ?before=<id> gives the next 10 (lazy loaded).
+    Paging by id keeps it right while new entries arrive at the top."""
+    before = request.GET.get("before", "")
+    page = 2 if before.isdigit() else 1
+    if before.isdigit():
+        events = events.filter(id__lt=int(before))
+    rows = list(events[:ADMIN_LOG_PAGE + 1])
+    shown = rows[:ADMIN_LOG_PAGE]
+    nxt = (f"?before={shown[-1].id}&partial=1" + (f"&device={sel.pk}" if sel else "")) if shown else ""
+    return {"events": shown, "page": page, "has_more": len(rows) > ADMIN_LOG_PAGE, "next_url": nxt,
+            "top_id": shown[0].id if (shown and page == 1) else 0}
 
 
 def _admin_audit(request):
@@ -955,7 +960,7 @@ def _admin_audit(request):
     for d in devices:
         d.ago = _ago(now - d.last_seen)
     today = timezone.localdate()
-    events = models.AuditLog.objects.select_related("device").order_by("-at", "-id")
+    events = models.AuditLog.objects.select_related("device").order_by("-id")
     sel = None
     if request.GET.get("device", "").isdigit():
         sel = next((d for d in devices if d.pk == int(request.GET["device"])), None)
@@ -971,6 +976,29 @@ def _admin_audit(request):
         **_event_page(request, events, sel),
         "sel": sel,
     }
+
+
+def _admin_poll(request, ctx):
+    """Live refresh for the admin page: devices block, new activity, count."""
+    from django.http import JsonResponse
+    from django.template.loader import render_to_string
+    if not ctx["authed"]:
+        return JsonResponse({"error": "locked"}, status=403)
+    after = request.GET.get("after", "")
+    events = models.AuditLog.objects.select_related("device").order_by("-id")
+    if ctx.get("sel"):
+        events = events.filter(device=ctx["sel"])
+    new = list(events.filter(id__gt=int(after))[:200]) if after.isdigit() else []
+    n = ctx["event_count"]
+    resp = JsonResponse({
+        "live": render_to_string("_admin_live.html", ctx, request=request),
+        "new": render_to_string("_admin_events.html", {"events": new, "page": 2, "fresh": True},
+                                request=request) if new else "",
+        "top": new[0].id if new else (int(after) if after.isdigit() else 0),
+        "count": f"{n} entr{'y' if n == 1 else 'ies'}",
+    })
+    resp["Cache-Control"] = "no-store"
+    return resp
 
 
 def owner_admin(request):
@@ -1034,6 +1062,8 @@ def owner_admin(request):
     ctx = {"site": site, "authed": bool(request.session.get("owner_admin")), "error": error}
     if ctx["authed"]:
         ctx.update(_admin_audit(request))
+    if request.method == "GET" and request.GET.get("poll") == "1":
+        return _admin_poll(request, ctx)
     partial = ctx["authed"] and request.method == "GET" and request.GET.get("partial") == "1"
     resp = render(request, "_admin_events.html" if partial else "owner_admin.html", ctx)
     resp["Cache-Control"] = "no-store"
@@ -1055,4 +1085,14 @@ def set_lang(request):
     resp = redirect(nxt)
     resp.set_cookie(COOKIE, lang, max_age=5 * 365 * 24 * 3600, samesite="Lax",
                     secure=request.is_secure())
+    return resp
+
+
+# ---------------------------------------------------------------- live status
+def site_status(request):
+    """Tiny check every open page makes, so Maintenance Mode switches the
+    screen on and off without anyone refreshing."""
+    from django.http import JsonResponse
+    resp = JsonResponse({"maintenance": models.SiteSettings.get().maintenance})
+    resp["Cache-Control"] = "no-store"
     return resp

@@ -8,6 +8,7 @@
   <div class="adm-head">
     <img class="adm-logo" src="{% static 'img/icon-192.png' %}" alt="">
     <h1>Admin</h1>
+    <span class="adm-pulse" id="adm-pulse" title="Updates by itself every 10 seconds">&#9679; Live</span>
     <form method="post" class="adm-out">
       {% csrf_token %}
       <input type="hidden" name="do" value="logout">
@@ -15,80 +16,21 @@
     </form>
   </div>
 
-  <form method="post" class="adm-form" id="mt-form">
-    {% csrf_token %}
-    <input type="hidden" name="do" value="maintenance">
-    <input type="hidden" name="on" value="{% if site.maintenance %}0{% else %}1{% endif %}">
-    <button type="submit" class="adm-row" role="switch" aria-checked="{% if site.maintenance %}true{% else %}false{% endif %}">
-      <span class="adm-txt">
-        <b>Maintenance Mode</b>
-        <small class="{% if site.maintenance %}adm-on{% endif %}">{% if site.maintenance %}ON — app is closed for everyone{% else %}OFF — app is open{% endif %}</small>
-      </span>
-      <span class="adm-switch{% if site.maintenance %} on{% endif %}"><i></i></span>
-    </button>
-  </form>
-
-  <div class="adm-stats">
-    <div><b>{{ dev_total }}</b><span>Total devices</span></div>
-    <div><b>{{ dev_today }}</b><span>Used today</span></div>
-    <div><b>{{ dev_week }}</b><span>Used in 7 days</span></div>
+  <div id="adm-live">
+{% include '_admin_live.html' %}
   </div>
-
-  <h2 class="adm-h2">Devices</h2>
-  {% for d in devices %}{% with k=d.kind %}
-  <div class="adm-dev{% if sel and sel.pk == d.pk %} sel{% endif %}">
-    <div class="adm-dev-top">
-      <span class="adm-dev-ico">{% if k.app %}&#128241;{% elif 'PC' in k.name or k.name == 'Mac' %}&#128187;{% else %}&#127760;{% endif %}</span>
-      <div class="adm-dev-main">
-        <b>{% if d.label %}{{ d.label }}{% else %}{{ k.name }}{% endif %}</b>
-        {% if d.key == this_device %}<span class="adm-tag">This device</span>{% endif %}
-        <small>{% if d.label %}{{ k.name }} · {% endif %}{% if k.os %}{{ k.os }} · {% endif %}{{ k.via }}</small>
-      </div>
-      <div class="adm-dev-when">
-        <b>{{ d.ago }}</b>
-        <small>{{ d.last_seen|date:"d/m/Y h:i A" }}</small>
-      </div>
-    </div>
-    <div class="adm-dev-meta">
-      <span>User: <b>{{ d.username|default:"—" }}</b></span>
-      <span>First used: <b>{{ d.first_seen|date:"d/m/Y h:i A" }}</b></span>
-      <span>Opened: <b>{{ d.hits }} time{{ d.hits|pluralize }}</b></span>
-      <span>IP: <b>{{ d.ip|default:"—" }}</b></span>
-    </div>
-    <div class="adm-dev-actions">
-      <form method="post" class="adm-rename">
-        {% csrf_token %}
-        <input type="hidden" name="do" value="rename">
-        <input type="hidden" name="device" value="{{ d.pk }}">
-        <input type="hidden" name="next" value="{% if sel %}?device={{ sel.pk }}{% endif %}">
-        <input type="text" name="label" value="{{ d.label }}" placeholder="Name this device" maxlength="80">
-        <button type="submit">Save</button>
-      </form>
-      <a class="adm-link" href="?device={{ d.pk }}#log">Activity</a>
-      <form method="post" class="adm-del"
-            onsubmit="return confirm('Delete this device from the list? Its past activity stays in the log.');">
-        {% csrf_token %}
-        <input type="hidden" name="do" value="delete_device">
-        <input type="hidden" name="device" value="{{ d.pk }}">
-        <button type="submit" aria-label="Delete device">Delete</button>
-      </form>
-    </div>
-  </div>
-  {% endwith %}{% empty %}
-  <div class="adm-empty">No devices yet. A device shows up here once someone logs in on it.</div>
-  {% endfor %}
 
   <h2 class="adm-h2" id="log">Activity{% if sel %} — {% if sel.label %}{{ sel.label }}{% else %}{{ sel.kind.name }}{% endif %}{% endif %}</h2>
   <form method="post" class="adm-limit">
     {% csrf_token %}
     <input type="hidden" name="do" value="audit_limit">
-    <span>{{ event_count }} entr{{ event_count|pluralize:"y,ies" }} · keep the newest</span>
+    <span><span id="adm-count">{{ event_count }} entr{{ event_count|pluralize:"y,ies" }}</span> · keep the newest</span>
     <input type="number" name="limit" value="{{ site.audit_limit }}" min="10" max="100000" step="1" required>
     <button type="submit">Save</button>
     <small>Older entries are deleted automatically.</small>
   </form>
   {% if sel %}<a class="adm-link" href="?#log">Show all devices</a>{% endif %}
-  <div class="adm-log" id="adm-log">
+  <div class="adm-log" id="adm-log" data-poll="?poll=1{% if sel %}&device={{ sel.pk }}{% endif %}" data-top="{{ top_id }}">
 {% include '_admin_events.html' %}
   </div>
   <script>
@@ -114,6 +56,44 @@
       var b = e.target.closest('.adm-more'); if (b) more(b);
     });
     watch();
+  })();
+  (function () {
+    // Live: pull fresh devices / counts / activity every 10 s, no page refresh.
+    var live = document.getElementById('adm-live'), log = document.getElementById('adm-log');
+    var count = document.getElementById('adm-count'), pulse = document.getElementById('adm-pulse');
+    var busy = false, stopped = false;
+    function stamp() {
+      var d = new Date(), h = d.getHours(), ap = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      pulse.textContent = '\u25CF Live \u00B7 ' + h + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2) + ' ' + ap;
+    }
+    function poll() {
+      if (busy || stopped || document.hidden) return;
+      // don't redraw while a device name is being typed
+      if (live.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+      busy = true;
+      fetch(log.getAttribute('data-poll') + '&after=' + log.getAttribute('data-top'),
+            { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) {
+          if (r.status === 403) { stopped = true; location.reload(); throw 0; }
+          return r.json();
+        })
+        .then(function (j) {
+          if (!(live.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) live.innerHTML = j.live;
+          if (j.new) {
+            var empty = log.querySelector('.adm-empty'); if (empty) empty.remove();
+            log.insertAdjacentHTML('afterbegin', j.new);
+            log.setAttribute('data-top', j.top);
+          }
+          count.textContent = j.count;
+          pulse.classList.remove('off'); stamp();
+          busy = false;
+        })
+        .catch(function () { busy = false; pulse.classList.add('off'); });
+    }
+    stamp();
+    setInterval(poll, 10000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
   })();
   </script>
 </div>

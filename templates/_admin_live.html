@@ -1,0 +1,63 @@
+  <form method="post" class="adm-form" id="mt-form">
+    {% csrf_token %}
+    <input type="hidden" name="do" value="maintenance">
+    <input type="hidden" name="on" value="{% if site.maintenance %}0{% else %}1{% endif %}">
+    <button type="submit" class="adm-row" role="switch" aria-checked="{% if site.maintenance %}true{% else %}false{% endif %}">
+      <span class="adm-txt">
+        <b>Maintenance Mode</b>
+        <small class="{% if site.maintenance %}adm-on{% endif %}">{% if site.maintenance %}ON — app is closed for everyone{% else %}OFF — app is open{% endif %}</small>
+      </span>
+      <span class="adm-switch{% if site.maintenance %} on{% endif %}"><i></i></span>
+    </button>
+  </form>
+
+  <div class="adm-stats">
+    <div><b>{{ dev_total }}</b><span>Total devices</span></div>
+    <div><b>{{ dev_today }}</b><span>Used today</span></div>
+    <div><b>{{ dev_week }}</b><span>Used in 7 days</span></div>
+  </div>
+
+  <h2 class="adm-h2">Devices</h2>
+  {% for d in devices %}{% with k=d.kind %}
+  <div class="adm-dev{% if sel and sel.pk == d.pk %} sel{% endif %}">
+    <div class="adm-dev-top">
+      <span class="adm-dev-ico">{% if k.app %}&#128241;{% elif 'PC' in k.name or k.name == 'Mac' %}&#128187;{% else %}&#127760;{% endif %}</span>
+      <div class="adm-dev-main">
+        <b>{% if d.label %}{{ d.label }}{% else %}{{ k.name }}{% endif %}</b>
+        {% if d.key == this_device %}<span class="adm-tag">This device</span>{% endif %}
+        <small>{% if d.label %}{{ k.name }} · {% endif %}{% if k.os %}{{ k.os }} · {% endif %}{{ k.via }}</small>
+      </div>
+      <div class="adm-dev-when">
+        <b>{{ d.ago }}</b>
+        <small>{{ d.last_seen|date:"d/m/Y h:i A" }}</small>
+      </div>
+    </div>
+    <div class="adm-dev-meta">
+      <span>User: <b>{{ d.username|default:"—" }}</b></span>
+      <span>First used: <b>{{ d.first_seen|date:"d/m/Y h:i A" }}</b></span>
+      <span>Opened: <b>{{ d.hits }} time{{ d.hits|pluralize }}</b></span>
+      <span>IP: <b>{{ d.ip|default:"—" }}</b></span>
+    </div>
+    <div class="adm-dev-actions">
+      <form method="post" class="adm-rename">
+        {% csrf_token %}
+        <input type="hidden" name="do" value="rename">
+        <input type="hidden" name="device" value="{{ d.pk }}">
+        <input type="hidden" name="next" value="{% if sel %}?device={{ sel.pk }}{% endif %}">
+        <input type="text" name="label" value="{{ d.label }}" placeholder="Name this device" maxlength="80">
+        <button type="submit">Save</button>
+      </form>
+      <a class="adm-link" href="?device={{ d.pk }}#log">Activity</a>
+      <form method="post" class="adm-del"
+            onsubmit="return confirm('Delete this device from the list? Its past activity stays in the log.');">
+        {% csrf_token %}
+        <input type="hidden" name="do" value="delete_device">
+        <input type="hidden" name="device" value="{{ d.pk }}">
+        <button type="submit" aria-label="Delete device">Delete</button>
+      </form>
+    </div>
+  </div>
+  {% endwith %}{% empty %}
+  <div class="adm-empty">No devices yet. A device shows up here once someone logs in on it.</div>
+  {% endfor %}
+

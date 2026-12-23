@@ -142,10 +142,14 @@ def money(v):
 @login_required
 def dashboard(request):
     sales_total = models.Sale.objects.aggregate(s=Sum("total"))["s"] or 0
-    expenses_total = models.Expense.objects.aggregate(s=Sum("amount"))["s"] or 0
+    # Business-expense/salary table drives the net balance (empty in this data).
+    business_expenses = models.Expense.objects.aggregate(s=Sum("amount"))["s"] or 0
+    # Dashboard "Expenses" tile shows personal expenditure; "Purchases" its own tile.
+    expenses_total = models.PersonalExpense.objects.aggregate(s=Sum("amount"))["s"] or 0
+    purchases_total = models.Purchase.objects.aggregate(s=Sum("total_cost"))["s"] or 0
     add, out = stock_totals()
     balance_stock = add - out
-    current_balance = sales_total - expenses_total
+    current_balance = sales_total - business_expenses
 
     # The app's Today/Monthly Balance tiles show the running balance.
     today_total = current_balance
@@ -157,9 +161,10 @@ def dashboard(request):
         ("Sales", f"\u20b9{sales_total:g}", "green", "sales_history", "cash"),
         ("Stock Sales History", f"{out:g} Bags", "green", "sales_history", "cash"),
         ("Stock History", f"{out:g} Bags", "red", "stock_history", "box"),
-        ("Expenses", f"\u20b9{expenses_total:g}", "amber", "expenses", "moneyoff"),
-        ("Today Balance", f"\u20b9{today_total:.2f}", "teal", "today_summary", "wallet"),
-        ("Monthly Balance", f"\u20b9{month_total:.2f}", "purple", "monthly_summary", "wallet"),
+        ("Expenses", f"\u20b9{expenses_total:g}", "amber", "personal", "moneyoff"),
+        ("Purchases", f"\u20b9{purchases_total:g}", "orange", "purchases", "cart"),
+        ("Today Balance", f"\u20b9{today_total:g}", "teal", "today_summary", "wallet"),
+        ("Monthly Balance", f"\u20b9{month_total:g}", "purple", "monthly_summary", "wallet"),
     ]
     ctx = {
         "sales_total": sales_total, "expenses_total": expenses_total,

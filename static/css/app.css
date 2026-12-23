@@ -133,6 +133,20 @@ table.data th{color:var(--mut);font-weight:600}
 .btn-primary{padding:16px;border:0;border-radius:28px;background:#efeafc;color:#5b4bd6;font-size:17px;
   font-weight:700;cursor:pointer}
 .error{background:#fdecec;color:#c0392b;padding:10px 14px;border-radius:12px;margin-top:12px;font-size:14px}
+.login-tabs{display:flex;background:#f1f3f6;border-radius:24px;padding:4px;margin:22px 0 0}
+.login-tabs a{flex:1;padding:11px 0;border-radius:20px;font-weight:700;font-size:15px;color:#6b7280}
+.login-tabs a.on{background:#fff;color:#5b4bd6;box-shadow:0 2px 8px rgba(20,30,50,.08)}
+.login-card form.pin-form{align-items:center;text-align:center;gap:0}
+.pin-label{color:#444;font-size:15px;margin:4px 0 18px}
+.pin-dots{display:flex;gap:22px;justify-content:center;margin-bottom:28px}
+.pin-dots span{width:16px;height:16px;border-radius:50%;border:2px solid #b9b2ee;transition:background .1s}
+.pin-dots span.on{background:#5b4bd6;border-color:#5b4bd6}
+.pin-pad{display:grid;grid-template-columns:repeat(3,72px);gap:16px 28px;justify-content:center}
+.pin-pad button{width:72px;height:72px;border-radius:50%;border:0;background:#f4f2fd;color:#1f2430;
+  font-size:28px;font-weight:600;font-family:inherit;cursor:pointer}
+.pin-pad button:active{background:#e3ddfa}
+.pin-pad .pin-del{background:transparent;color:#6b7280;font-size:26px}
+.btn-danger{background:#fdecec;color:#c0392b}
 
 /* ---------- reports ---------- */
 .rep-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}

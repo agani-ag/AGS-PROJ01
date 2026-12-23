@@ -5,6 +5,9 @@ from django.contrib import messages
 from django.contrib.auth import (authenticate, login as dj_login,
                                  logout as dj_logout, update_session_auth_hash)
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.hashers import check_password, make_password
+from django.contrib.auth.models import User
+from datetime import timedelta
 from django.db.models import Sum
 from django.http import HttpResponse
 from django.shortcuts import render, redirect
@@ -85,24 +88,87 @@ def _today():
 
 
 # ---------------------------------------------------------------- auth
+# ---------------------------------------------------------------- PIN login
+# Typing a user's 4-digit PIN on the login screen logs that user in, from any
+# device. The site is public, so guesses are throttled for all PINs together:
+# every 5 wrong PINs lock PIN login, 15 min the first time, doubling each time
+# up to 24 h. A correct PIN or a password login clears the lock.
+PIN_MAX_TRIES = 5
+PIN_LOCK_MINUTES = 15
+PIN_LOCK_CAP_MINUTES = 24 * 60
+
+
+def _valid_pin(pin):
+    return len(pin) == 4 and pin.isdigit()
+
+
+def _active_pins():
+    return list(models.LoginPin.objects.filter(user__is_active=True).select_related("user"))
+
+
+def _pin_locked_minutes(rows, now):
+    until = max((r.locked_until for r in rows if r.locked_until), default=None)
+    if until and until > now:
+        return max(1, int((until - now).total_seconds() // 60) + 1)
+    return 0
+
+
+def _set_pin_throttle(failed, strikes, locked_until):
+    models.LoginPin.objects.update(failed=failed, strikes=strikes, locked_until=locked_until)
+
+
 def login_view(request):
     if request.user.is_authenticated:
         return redirect("dashboard")
+    rows = _active_pins()
+    mode = request.POST.get("mode") or request.GET.get("mode") or ("pin" if rows else "password")
+    if mode not in ("pin", "password"):
+        mode = "password"
     error = ""
-    if request.method == "POST":
+
+    if request.method == "POST" and mode == "pin":
+        entered = request.POST.get("pin", "").strip()
+        now = timezone.now()
+        locked = _pin_locked_minutes(rows, now)
+        if not rows:
+            error = "No PIN is set yet. Log in with your password."
+        elif locked:
+            error = f"Too many wrong PINs. Use your password, or try again in {locked} min."
+        else:
+            match = None
+            if _valid_pin(entered):
+                match = next((r for r in rows if check_password(entered, r.pin_hash)), None)
+            if match:
+                _set_pin_throttle(0, 0, None)
+                dj_login(request, match.user, backend="django.contrib.auth.backends.ModelBackend")
+                return redirect("dashboard")
+            failed = max(r.failed for r in rows) + 1
+            strikes = max(r.strikes for r in rows)
+            if failed >= PIN_MAX_TRIES:
+                strikes += 1
+                mins = min(PIN_LOCK_MINUTES * 2 ** (strikes - 1), PIN_LOCK_CAP_MINUTES)
+                _set_pin_throttle(0, strikes, now + timedelta(minutes=mins))
+                error = f"Too many wrong PINs. Use your password, or try again in {mins} min."
+            else:
+                _set_pin_throttle(failed, strikes, None)
+                left = PIN_MAX_TRIES - failed
+                error = f"Wrong PIN. {left} tr{'y' if left == 1 else 'ies'} left."
+
+    elif request.method == "POST":
         u = request.POST.get("email", "").strip()
         p = request.POST.get("password", "")
         user = authenticate(request, username=u, password=p)
         if user is None:  # allow login by email too
-            from django.contrib.auth.models import User
             match = User.objects.filter(email__iexact=u).first()
             if match:
                 user = authenticate(request, username=match.username, password=p)
         if user:
             dj_login(request, user)
+            _set_pin_throttle(0, 0, None)
             return redirect("dashboard")
         error = "Invalid email or password"
-    return render(request, "login.html", {"error": error})
+
+    return render(request, "login.html", {"error": error, "mode": mode, "has_pin": bool(rows)})
 
 
 def logout_view(request):
@@ -507,6 +573,27 @@ RESET_TARGETS = {
 def settings_view(request):
     if request.method == "POST":
         do = request.POST.get("do", "")
+        if do == "set_pin":
+            new = request.POST.get("new_pin", "").strip()
+            confirm = request.POST.get("confirm_pin", "").strip()
+            if not _valid_pin(new):
+                messages.error(request, "PIN must be exactly 4 digits.")
+            elif new != confirm:
+                messages.error(request, "PINs do not match.")
+            elif any(check_password(new, r.pin_hash) for r in
+                     models.LoginPin.objects.exclude(user=request.user)):
+                messages.error(request, "That PIN is taken by another user. Choose a different PIN.")
+            else:
+                models.LoginPin.objects.update_or_create(
+                    user=request.user,
+                    defaults={"pin_hash": make_password(new), "failed": 0, "strikes": 0,
+                              "locked_until": None})
+                messages.success(request, "Login PIN saved. Type it on the login screen to log in.")
+            return redirect("settings")
+        if do == "remove_pin":
+            models.LoginPin.objects.filter(user=request.user).delete()
+            messages.success(request, "Login PIN removed.")
+            return redirect("settings")
         if do == "password":
             new = request.POST.get("new_password", "")
             confirm = request.POST.get("confirm_password", "")
@@ -545,7 +632,8 @@ def settings_view(request):
         ("reset_transportation", "Reset Transportation", "Clear transportation records", "teal", "truck"),
         ("reset_personal", "Reset Personal", "Clear personal expenditure", "red", "wallet"),
     ]
-    return render(request, "settings.html", {"s": s, "reset_cards": reset_cards})
+    has_pin = models.LoginPin.objects.filter(user=request.user).exists()
+    return render(request, "settings.html", {"s": s, "reset_cards": reset_cards, "has_pin": has_pin})
 
 
 # ================================================================ create forms

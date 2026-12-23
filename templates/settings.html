@@ -29,6 +29,31 @@
   </form>
 </details>
 
+<details class="set-card set-click">
+  <summary>
+    <span class="set-ico c-green">{% include 'icons.html' with name='lock' %}</span>
+    <div class="set-body">
+      <div class="set-title">Login PIN</div>
+      <div class="set-sub">{% if has_pin %}PIN is set &mdash; tap to change or remove{% else %}Log in with a 4-digit PIN instead of the password{% endif %}</div>
+    </div>
+    <span class="set-chev">&rsaquo;</span>
+  </summary>
+  <form method="post" class="set-form">
+    {% csrf_token %}
+    <input type="hidden" name="do" value="set_pin">
+    <input type="password" name="new_pin" placeholder="New 4-digit PIN" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required>
+    <input type="password" name="confirm_pin" placeholder="Confirm PIN" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required>
+    <button type="submit" class="btn-primary">{% if has_pin %}Change PIN{% else %}Save PIN{% endif %}</button>
+  </form>
+  {% if has_pin %}
+  <form method="post" class="set-form" onsubmit="return confirm('Remove the login PIN?');">
+    {% csrf_token %}
+    <input type="hidden" name="do" value="remove_pin">
+    <button type="submit" class="btn-primary btn-danger">Remove PIN</button>
+  </form>
+  {% endif %}
+</details>
+
 {% for action, title, sub, color, icon in reset_cards %}
 <form method="post" class="set-card set-click set-reset"
       onsubmit="return confirm('{{ title }}: are you sure? This cannot be undone.');">

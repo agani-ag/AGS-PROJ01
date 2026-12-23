@@ -1,5 +1,6 @@
 """Data model for JK Traders — mirrors the mobile app's Supabase tables."""
 import json
+from django.conf import settings
 from django.db import models
 
 
@@ -216,3 +217,16 @@ class ShopSettings(models.Model):
     @classmethod
     def get(cls):
         return cls.objects.first() or cls.objects.create()
+
+
+class LoginPin(models.Model):
+    """Optional 4-digit PIN: typing it on the login screen logs this user in.
+    Only a hash is stored. Wrong guesses lock PIN login for everyone, for
+    longer each time (password login keeps working)."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name="login_pin")
+    pin_hash = models.CharField(max_length=128)
+    failed = models.PositiveSmallIntegerField(default=0)
+    strikes = models.PositiveSmallIntegerField(default=0)
+    locked_until = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)

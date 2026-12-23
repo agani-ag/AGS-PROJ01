@@ -65,6 +65,13 @@
         <button type="submit">Save</button>
       </form>
       <a class="adm-link" href="?device={{ d.pk }}#log">Activity</a>
+      <form method="post" class="adm-del"
+            onsubmit="return confirm('Delete this device from the list? Its past activity stays in the log.');">
+        {% csrf_token %}
+        <input type="hidden" name="do" value="delete_device">
+        <input type="hidden" name="device" value="{{ d.pk }}">
+        <button type="submit" aria-label="Delete device">Delete</button>
+      </form>
     </div>
   </div>
   {% endwith %}{% empty %}
@@ -72,20 +79,43 @@
   {% endfor %}
 
   <h2 class="adm-h2" id="log">Activity{% if sel %} — {% if sel.label %}{{ sel.label }}{% else %}{{ sel.kind.name }}{% endif %}{% endif %}</h2>
+  <form method="post" class="adm-limit">
+    {% csrf_token %}
+    <input type="hidden" name="do" value="audit_limit">
+    <span>{{ event_count }} entr{{ event_count|pluralize:"y,ies" }} · keep the newest</span>
+    <input type="number" name="limit" value="{{ site.audit_limit }}" min="10" max="100000" step="1" required>
+    <button type="submit">Save</button>
+    <small>Older entries are deleted automatically.</small>
+  </form>
   {% if sel %}<a class="adm-link" href="?#log">Show all devices</a>{% endif %}
-  <div class="adm-log">
-  {% for e in events %}
-    <div class="adm-ev{% if not e.ok %} bad{% endif %}">
-      <div class="adm-ev-when">{{ e.at|date:"d/m/Y" }}<br><small>{{ e.at|date:"h:i A" }}</small></div>
-      <div class="adm-ev-main">
-        <b>{{ e.action }}</b>{% if e.detail %} <span>{{ e.detail }}</span>{% endif %}
-        <small>{% if e.device %}{% if e.device.label %}{{ e.device.label }}{% else %}{{ e.device.kind.name }}{% endif %}{% elif e.username == "Owner (admin)" %}Admin page{% else %}Unknown device{% endif %}{% if e.username != "Owner (admin)" %} · {{ e.username|default:"not logged in" }}{% endif %}{% if e.ip %} · {{ e.ip }}{% endif %}</small>
-      </div>
-    </div>
-  {% empty %}
-    <div class="adm-empty">No activity yet.</div>
-  {% endfor %}
+  <div class="adm-log" id="adm-log">
+{% include '_admin_events.html' %}
   </div>
+  <script>
+  (function () {
+    // Activity: 10 at a time; the next 10 load when you scroll near the end.
+    var log = document.getElementById('adm-log'), busy = false;
+    function more(btn) {
+      if (busy || !btn) return;
+      busy = true; btn.textContent = 'Loading…';
+      fetch(btn.getAttribute('data-next'), { credentials: 'same-origin' })
+        .then(function (r) { return r.text(); })
+        .then(function (html) { btn.outerHTML = html; busy = false; watch(); })
+        .catch(function () { btn.textContent = 'Load more'; busy = false; });
+    }
+    var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) more(e.target); });
+    }, { rootMargin: '300px' }) : null;
+    function watch() {
+      var b = log.querySelector('.adm-more');
+      if (b && io) io.observe(b);
+    }
+    log.addEventListener('click', function (e) {
+      var b = e.target.closest('.adm-more'); if (b) more(b);
+    });
+    watch();
+  })();
+  </script>
 </div>
 {% else %}
 <div class="login-wrap">

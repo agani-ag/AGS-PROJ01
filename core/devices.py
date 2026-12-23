@@ -140,6 +140,10 @@ def audit_event(request, response, user_before):
             return (f"Maintenance mode {'ON' if post.get('on') == '1' else 'OFF'}", "", True)
         if do == "rename":
             return ("Device renamed", (post.get("label") or "")[:80], True)
+        if do == "delete_device":
+            return ("Device deleted", getattr(request, "_audit_detail", ""), True)
+        if do == "audit_limit":
+            return ("Activity limit set", getattr(request, "_audit_detail", ""), True)
         if do == "logout":
             return ("Admin logout", "", True)
         if do is None:
@@ -152,6 +156,19 @@ def audit_event(request, response, user_before):
     if name in ADD_ACTIONS:
         return (ADD_ACTIONS[name], _detail(post), True)
     return None
+
+
+AUDIT_LIMIT_MIN, AUDIT_LIMIT_MAX = 10, 100000
+
+
+def prune_audit(limit=None):
+    """Keep only the newest `limit` activity entries (set on the admin page)."""
+    from .models import AuditLog, SiteSettings
+    if limit is None:
+        limit = SiteSettings.get().audit_limit
+    cut = list(AuditLog.objects.order_by("-id").values_list("id", flat=True)[limit - 1:limit])
+    if cut:
+        AuditLog.objects.filter(id__lt=cut[0]).delete()
 
 
 # ---------------------------------------------------------------- middleware
@@ -203,3 +220,4 @@ class DeviceMiddleware:
             who = "Owner (admin)" if is_admin else (user_after or user_before)
             AuditLog.objects.create(at=now, device=dev, username=who,
                                     action=action, detail=detail, ok=ok, ip=client_ip(request))
+            prune_audit()

@@ -237,6 +237,7 @@ class LoginPin(models.Model):
 class SiteSettings(models.Model):
     """Owner-only switches (see /admin). One row."""
     maintenance = models.BooleanField(default=False)
+    audit_limit = models.PositiveIntegerField(default=100)  # activity entries to keep
     failed = models.PositiveSmallIntegerField(default=0)
     strikes = models.PositiveSmallIntegerField(default=0)
     locked_until = models.DateTimeField(null=True, blank=True)

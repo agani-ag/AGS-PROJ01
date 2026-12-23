@@ -1,0 +1,14 @@
+{% for e in events %}
+    <div class="adm-ev{% if not e.ok %} bad{% endif %}">
+      <div class="adm-ev-when">{{ e.at|date:"d/m/Y" }}<br><small>{{ e.at|date:"h:i A" }}</small></div>
+      <div class="adm-ev-main">
+        <b>{{ e.action }}</b>{% if e.detail %} <span>{{ e.detail }}</span>{% endif %}
+        <small>{% if e.device %}{% if e.device.label %}{{ e.device.label }}{% else %}{{ e.device.kind.name }}{% endif %}{% elif e.username == "Owner (admin)" %}Admin page{% else %}Deleted device{% endif %}{% if e.username != "Owner (admin)" %} · {{ e.username|default:"not logged in" }}{% endif %}{% if e.ip %} · {{ e.ip }}{% endif %}</small>
+      </div>
+    </div>
+{% empty %}{% if page == 1 %}
+    <div class="adm-empty">No activity yet.</div>
+{% endif %}{% endfor %}
+{% if has_more %}
+    <button type="button" class="adm-more" data-next="{{ next_url }}">Load more</button>
+{% endif %}

@@ -933,16 +933,29 @@ def _ago(delta):
             return f"{n} {word}{'s' if n != 1 and word != 'min' else ''} ago"
 
 
+ADMIN_LOG_PAGE = 10
+
+
+def _event_page(request, events, sel):
+    """One page (10) of activity; ?p=2.. for the next pages (lazy loaded)."""
+    p = request.GET.get("p", "1")
+    page = int(p) if p.isdigit() and int(p) > 0 else 1
+    start = (page - 1) * ADMIN_LOG_PAGE
+    rows = list(events[start:start + ADMIN_LOG_PAGE + 1])
+    nxt = f"?p={page + 1}&partial=1" + (f"&device={sel.pk}" if sel else "")
+    return {"events": rows[:ADMIN_LOG_PAGE], "page": page,
+            "has_more": len(rows) > ADMIN_LOG_PAGE, "next_url": nxt}
+
+
 def _admin_audit(request):
     """Devices + activity log for the owner page."""
     from .devices import COOKIE as DEV_COOKIE
     now = timezone.now()
-    models.AuditLog.objects.filter(at__lt=now - timedelta(days=365)).delete()  # keep one year
     devices = list(models.Device.objects.all())
     for d in devices:
         d.ago = _ago(now - d.last_seen)
     today = timezone.localdate()
-    events = models.AuditLog.objects.select_related("device")
+    events = models.AuditLog.objects.select_related("device").order_by("-at", "-id")
     sel = None
     if request.GET.get("device", "").isdigit():
         sel = next((d for d in devices if d.pk == int(request.GET["device"])), None)
@@ -954,7 +967,8 @@ def _admin_audit(request):
         "dev_today": sum(1 for d in devices if timezone.localtime(d.last_seen).date() == today),
         "dev_week": sum(1 for d in devices if d.last_seen >= now - timedelta(days=7)),
         "this_device": request.COOKIES.get(DEV_COOKIE, ""),
-        "events": events[:300],
+        "event_count": models.AuditLog.objects.count(),
+        **_event_page(request, events, sel),
         "sel": sel,
     }
 
@@ -974,6 +988,23 @@ def owner_admin(request):
             elif do == "rename":
                 models.Device.objects.filter(pk=request.POST.get("device")).update(
                     label=(request.POST.get("label") or "").strip()[:80])
+            elif do == "delete_device":
+                dev = models.Device.objects.filter(pk=request.POST.get("device")).first()
+                if dev:
+                    k = dev.kind
+                    request._audit_detail = (dev.label or k["name"])[:200]
+                    dev.delete()  # its activity stays, shown as "Deleted device"
+            elif do == "audit_limit":
+                from .devices import AUDIT_LIMIT_MIN, AUDIT_LIMIT_MAX, prune_audit
+                try:
+                    n = int(request.POST.get("limit", ""))
+                except ValueError:
+                    n = 0
+                if AUDIT_LIMIT_MIN <= n <= AUDIT_LIMIT_MAX:
+                    site.audit_limit = n
+                    site.save(update_fields=["audit_limit", "updated_at"])
+                    request._audit_detail = f"keep last {n:,}"
+                    prune_audit(n)
             nxt = request.POST.get("next", "")
             return redirect("owner_admin") if not nxt.startswith("?") else redirect(f"/admin/{nxt}")
         # PIN attempt
@@ -1003,7 +1034,8 @@ def owner_admin(request):
     ctx = {"site": site, "authed": bool(request.session.get("owner_admin")), "error": error}
     if ctx["authed"]:
         ctx.update(_admin_audit(request))
-    resp = render(request, "owner_admin.html", ctx)
+    partial = ctx["authed"] and request.method == "GET" and request.GET.get("partial") == "1"
+    resp = render(request, "_admin_events.html" if partial else "owner_admin.html", ctx)
     resp["Cache-Control"] = "no-store"
     resp["X-Robots-Tag"] = "noindex, nofollow"
     return resp

@@ -501,3 +501,13 @@ html[lang=ta] form.entry .fl{font-size:12px}
 .adm-ev-main small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
 .adm-ev.bad b{color:#d93025}
 .adm-empty{color:var(--mut);padding:14px;text-align:center}
+.adm-del{margin:0}
+.adm-del button{padding:9px 12px;border:0;border-radius:10px;background:#fde2e1;color:#d93025;font-weight:700;cursor:pointer}
+.adm-limit{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;font-size:13.5px;color:#475569}
+.adm-limit input{width:110px;padding:8px 10px;border:1.5px solid #e3e7ec;border-radius:10px;font:inherit}
+.adm-limit button{padding:8px 14px;border:0;border-radius:10px;background:#efeafc;color:#5b4bd6;font-weight:700;cursor:pointer}
+.adm-limit small{flex-basis:100%;color:var(--mut)}
+.adm-more{display:block;width:100%;padding:14px;border:0;background:#f7f8fa;color:#5b4bd6;font:inherit;font-weight:700;cursor:pointer}
+.adm-dev-actions{flex-wrap:wrap}
+.adm-rename{flex:1 1 100%}
+.adm-del{margin-left:auto}

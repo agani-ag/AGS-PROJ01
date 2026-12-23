@@ -923,6 +923,42 @@ def _admin_pin_ok(pin, now):
     return bool(check(pin, timezone.localtime(now)))
 
 
+def _ago(delta):
+    s = int(delta.total_seconds())
+    if s < 60:
+        return "just now"
+    for size, word in ((86400, "day"), (3600, "hour"), (60, "min")):
+        if s >= size:
+            n = s // size
+            return f"{n} {word}{'s' if n != 1 and word != 'min' else ''} ago"
+
+
+def _admin_audit(request):
+    """Devices + activity log for the owner page."""
+    from .devices import COOKIE as DEV_COOKIE
+    now = timezone.now()
+    models.AuditLog.objects.filter(at__lt=now - timedelta(days=365)).delete()  # keep one year
+    devices = list(models.Device.objects.all())
+    for d in devices:
+        d.ago = _ago(now - d.last_seen)
+    today = timezone.localdate()
+    events = models.AuditLog.objects.select_related("device")
+    sel = None
+    if request.GET.get("device", "").isdigit():
+        sel = next((d for d in devices if d.pk == int(request.GET["device"])), None)
+        if sel:
+            events = events.filter(device=sel)
+    return {
+        "devices": devices,
+        "dev_total": len(devices),
+        "dev_today": sum(1 for d in devices if timezone.localtime(d.last_seen).date() == today),
+        "dev_week": sum(1 for d in devices if d.last_seen >= now - timedelta(days=7)),
+        "this_device": request.COOKIES.get(DEV_COOKIE, ""),
+        "events": events[:300],
+        "sel": sel,
+    }
+
+
 def owner_admin(request):
     site = models.SiteSettings.get()
     error = ""
@@ -935,7 +971,11 @@ def owner_admin(request):
             if do == "maintenance":
                 site.maintenance = request.POST.get("on") == "1"
                 site.save(update_fields=["maintenance", "updated_at"])
-            return redirect("owner_admin")
+            elif do == "rename":
+                models.Device.objects.filter(pk=request.POST.get("device")).update(
+                    label=(request.POST.get("label") or "").strip()[:80])
+            nxt = request.POST.get("next", "")
+            return redirect("owner_admin") if not nxt.startswith("?") else redirect(f"/admin/{nxt}")
         # PIN attempt
         now = timezone.now()
         if site.locked_until and site.locked_until > now:
@@ -960,8 +1000,10 @@ def owner_admin(request):
             else:
                 error = "Wrong PIN."
             site.save(update_fields=["failed", "strikes", "locked_until", "updated_at"])
-    resp = render(request, "owner_admin.html", {
-        "site": site, "authed": bool(request.session.get("owner_admin")), "error": error})
+    ctx = {"site": site, "authed": bool(request.session.get("owner_admin")), "error": error}
+    if ctx["authed"]:
+        ctx.update(_admin_audit(request))
+    resp = render(request, "owner_admin.html", ctx)
     resp["Cache-Control"] = "no-store"
     resp["X-Robots-Tag"] = "noindex, nofollow"
     return resp

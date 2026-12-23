@@ -462,3 +462,42 @@ html[lang=ta] .lang{font-size:19px}
 .mini b .unit{display:block;font-size:.72em}
 html[lang=ta] .tile-label,html[lang=ta] .mini span{font-size:.92em}
 html[lang=ta] form.entry .fl{font-size:12px}
+
+/* ---------- owner admin: devices + activity ---------- */
+.adm-page{max-width:760px;margin:0 auto;padding:22px 16px 60px}
+.adm-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.adm-head h1{flex:1;margin:0;font-size:26px;font-weight:800}
+.adm-logo{width:44px;height:44px;border-radius:12px}
+.adm-page form.adm-out{margin:0}
+.adm-page .adm-row{background:#fff}
+.adm-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 6px}
+.adm-stats div{background:#fff;border-radius:16px;padding:14px;box-shadow:var(--shadow);text-align:center}
+.adm-stats b{display:block;font-size:26px;font-weight:800;color:var(--green)}
+.adm-stats span{color:var(--mut);font-size:13px}
+.adm-h2{font-size:18px;font-weight:800;margin:22px 0 10px}
+.adm-dev{background:#fff;border-radius:16px;padding:14px;box-shadow:var(--shadow);margin-bottom:10px;border:2px solid transparent}
+.adm-dev.sel{border-color:var(--green)}
+.adm-dev-top{display:flex;gap:12px;align-items:flex-start}
+.adm-dev-ico{font-size:26px;line-height:1}
+.adm-dev-main{flex:1;min-width:0}
+.adm-dev-main b{font-size:16px}
+.adm-dev-main small,.adm-dev-when small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
+.adm-dev-when{text-align:right;white-space:nowrap}
+.adm-dev-when b{color:var(--green);font-size:14px}
+.adm-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:10px;background:#d7f5e3;color:#1f9d57;font-size:11px;font-weight:700;vertical-align:middle}
+.adm-dev-meta{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 0 0;font-size:13px;color:var(--mut)}
+.adm-dev-meta b{color:#334155;font-weight:600}
+.adm-dev-actions{display:flex;align-items:center;gap:12px;margin-top:10px}
+.adm-rename{flex:1;display:flex;gap:8px;margin:0}
+.adm-rename input{flex:1;min-width:0;padding:9px 12px;border:1.5px solid #e3e7ec;border-radius:10px;font:inherit;font-size:14px}
+.adm-rename button{padding:9px 14px;border:0;border-radius:10px;background:#efeafc;color:#5b4bd6;font-weight:700;cursor:pointer}
+.adm-log{background:#fff;border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.adm-ev{display:flex;gap:12px;padding:11px 14px;border-bottom:1px solid #f0f2f5}
+.adm-ev:last-child{border-bottom:0}
+.adm-ev-when{width:84px;flex:none;font-size:13px;color:#334155}
+.adm-ev-when small{color:var(--mut)}
+.adm-ev-main{flex:1;min-width:0;font-size:14px}
+.adm-ev-main span{color:#475569}
+.adm-ev-main small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
+.adm-ev.bad b{color:#d93025}
+.adm-empty{color:var(--mut);padding:14px;text-align:center}

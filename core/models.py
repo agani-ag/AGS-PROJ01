@@ -245,3 +245,38 @@ class SiteSettings(models.Model):
     @classmethod
     def get(cls):
         return cls.objects.first() or cls.objects.create()
+
+
+class Device(models.Model):
+    """A phone or browser that used the app (random id kept in a cookie)."""
+    key = models.CharField(max_length=40, unique=True)
+    label = models.CharField(max_length=80, blank=True, default="")  # owner's own name for it
+    user_agent = models.CharField(max_length=400, blank=True, default="")
+    username = models.CharField(max_length=150, blank=True, default="")
+    ip = models.CharField(max_length=64, blank=True, default="")
+    hits = models.PositiveIntegerField(default=0)
+    first_seen = models.DateTimeField()
+    last_seen = models.DateTimeField()
+
+    class Meta:
+        ordering = ["-last_seen"]
+
+    @property
+    def kind(self):
+        from .devices import describe
+        return describe(self.user_agent)
+
+
+class AuditLog(models.Model):
+    """What happened, when, on which device (shown on the owner's /admin page)."""
+    at = models.DateTimeField(db_index=True)
+    device = models.ForeignKey(Device, null=True, blank=True, on_delete=models.SET_NULL,
+                               related_name="events")
+    username = models.CharField(max_length=150, blank=True, default="")
+    action = models.CharField(max_length=120)
+    detail = models.CharField(max_length=200, blank=True, default="")
+    ok = models.BooleanField(default=True)
+    ip = models.CharField(max_length=64, blank=True, default="")
+
+    class Meta:
+        ordering = ["-at"]

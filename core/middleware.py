@@ -35,6 +35,7 @@ class LanguageMiddleware:
         request.LANG = "ta" if request.COOKIES.get(COOKIE) == "ta" else "en"
         response = self.get_response(request)
         if (request.LANG == "ta" and not response.streaming
+                and not request.path.startswith("/admin")  # owner's page stays English
                 and response.get("Content-Type", "").startswith("text/html")):
             charset = response.charset or "utf-8"
             response.content = translate_html(response.content.decode(charset)).encode(charset)

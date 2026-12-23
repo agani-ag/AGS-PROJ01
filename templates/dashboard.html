@@ -6,7 +6,7 @@
     <span class="shop-ico">🏪</span>
     <div><div class="bc-name">{{ shop.company|default:"JK Traders" }}</div>
       <div class="bc-date">{{ today|date:"d/m/Y" }}</div></div>
-    <span class="live">● LIVE</span>
+    <span class="live">● LIVE</span><span class="offpill">● OFFLINE</span>
   </div>
   <div class="bc-label">Current Balance</div>
   <div class="bc-amount">₹{{ current_balance|floatformat:2 }}</div>

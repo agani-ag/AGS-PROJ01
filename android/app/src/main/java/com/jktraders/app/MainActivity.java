@@ -16,6 +16,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.ProgressBar;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
@@ -52,6 +53,9 @@ public class MainActivity extends AppCompatActivity {
     private String startUrl;
     private boolean loadError = false;
     private boolean showingSnapshot = false;
+    // True while we are showing the cached dashboard because the network/server
+    // is unreachable. In this mode we block all navigation to other pages.
+    private boolean offlineMode = false;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -101,12 +105,21 @@ public class MainActivity extends AppCompatActivity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String host = uri.getHost();
-                // Keep our own site inside the app; open everything else externally.
-                if (host != null && host.endsWith("microman5000.pythonanywhere.com")) {
-                    return false;
+                boolean ours = host != null
+                    && host.endsWith("microman5000.pythonanywhere.com");
+                // Offline: the dashboard is all we have. Block every navigation so
+                // the user never lands on a broken "page not available" screen.
+                if (ours && offlineMode) {
+                    Toast.makeText(MainActivity.this,
+                        "No internet \u2014 showing the last saved dashboard",
+                        Toast.LENGTH_SHORT).show();
+                    return true;
+                }
+                if (ours) {
+                    return false;  // keep our own site inside the app
                 }
                 try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri));  // external link
                 } catch (Exception ignored) {
                 }
                 return true;
@@ -115,9 +128,20 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request,
                                         android.webkit.WebResourceError error) {
-                // Only the main document failing means "we are offline / unreachable".
+                // Main document failed = offline / server unreachable. Immediately
+                // fall back to the saved dashboard instead of the browser's own
+                // "webpage not available" error page.
                 if (request.isForMainFrame() && !showingSnapshot) {
                     loadError = true;
+                    offlineMode = true;
+                    view.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!loadSnapshotIfAvailable()) {
+                                showOffline(true);
+                            }
+                        }
+                    });
                 }
             }
 
@@ -125,25 +149,22 @@ public class MainActivity extends AppCompatActivity {
             public void onPageFinished(WebView view, String url) {
                 swipe.setRefreshing(false);
 
-                // The offline snapshot itself just finished loading: reveal the
-                // "No Internet" banner and keep showing it.
+                // The offline snapshot itself just finished loading: it already
+                // carries body.offline (banner + OFFLINE badge). Stay here.
                 if (showingSnapshot) {
                     showingSnapshot = false;
+                    offlineMode = true;
                     showOffline(false);
-                    view.evaluateJavascript("document.body.classList.add('offline');", null);
                     return;
                 }
 
-                // Live load failed: show the last saved dashboard if we have one,
-                // otherwise the plain offline/retry screen.
+                // A main-frame error already triggered the snapshot fallback above.
                 if (loadError) {
-                    if (!loadSnapshotIfAvailable()) {
-                        showOffline(true);
-                    }
                     return;
                 }
 
-                // Live load succeeded. Save a fresh snapshot of the dashboard.
+                // Live load succeeded: back online, navigation allowed again.
+                offlineMode = false;
                 showOffline(false);
                 String path = Uri.parse(url).getPath();
                 if (path == null || path.isEmpty() || path.equals("/")) {
@@ -224,6 +245,11 @@ public class MainActivity extends AppCompatActivity {
         String html = readSnapshot();
         if (html == null) {
             return false;
+        }
+        // Mark the saved page as offline up-front so the "No Internet" banner and
+        // the OFFLINE badge show immediately, without relying on injected JS.
+        if (html.contains("<body") && !html.contains("class=\"offline")) {
+            html = html.replaceFirst("<body(\\s|>)", "<body class=\"offline\"$1");
         }
         showingSnapshot = true;
         showOffline(false);

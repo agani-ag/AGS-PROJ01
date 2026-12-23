@@ -33,7 +33,8 @@ a{text-decoration:none;color:inherit}
 .scrim{position:fixed;inset:0;background:rgba(10,15,25,.45);opacity:0;pointer-events:none;
   transition:.25s;z-index:40}
 .drawer{position:fixed;top:0;left:0;bottom:0;width:80%;max-width:360px;background:#fff;z-index:50;
-  transform:translateX(-102%);transition:transform .25s ease,box-shadow .25s;overflow-y:auto;padding:18px 16px 40px}
+  transform:translateX(-102%);transition:transform .25s ease,box-shadow .25s;overflow-y:auto;padding:18px 16px 40px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body:has(.drawer-toggle:checked){overflow:hidden}
 .drawer-title{text-align:center;font-size:22px;font-weight:800;margin:6px 0 18px}
 .navpill{display:flex;align-items:center;gap:14px;padding:12px;border-radius:18px;margin-bottom:14px;
   font-weight:700;font-size:17px}
@@ -431,3 +432,25 @@ body.search-page .content{padding:16px 16px 40px}
 .row .r-edit svg{width:20px;height:20px;display:block}
 .ro-field{padding:14px;border:1.5px dashed #e3e7ec;border-radius:12px;color:#4b5563;background:#f8fafc}
 .form-note{font-size:13px;color:var(--mut);margin:0 2px}
+
+/* ---------- maintenance + owner admin ---------- */
+.mt-wrap{min-height:100vh;display:grid;place-items:center;background:#fff;padding:24px}
+.mt-card{max-width:380px;text-align:center}
+.mt-cow{width:180px;height:180px;border-radius:40px;box-shadow:0 10px 30px rgba(47,191,113,.25)}
+.mt-card h1{font-size:28px;font-weight:800;margin:24px 0 8px}
+.mt-card p{color:#666;font-size:16px;line-height:1.5;margin:0 0 26px}
+.mt-btn{padding:14px 34px;border:0;border-radius:28px;background:var(--green);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+.login-card form.adm-form{margin-top:26px}
+.adm-row{display:flex;align-items:center;gap:14px;width:100%;padding:18px;border:1.5px solid #e3e7ec;border-radius:16px;
+  background:#fff;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.adm-txt{flex:1;display:flex;flex-direction:column;gap:4px}
+.adm-txt b{font-size:17px}
+.adm-txt small{color:#2a8a55;font-size:13px}
+.adm-txt small.adm-on{color:#d93025}
+.adm-switch{width:52px;height:30px;border-radius:15px;background:#cfd5dc;position:relative;flex:none;transition:background .15s}
+.adm-switch i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}
+.adm-switch.on{background:#d93025}
+.adm-switch.on i{left:25px}
+.login-card form.adm-out{margin-top:18px;align-items:center}
+.adm-link{background:none;border:0;color:#888;font-size:14px;text-decoration:underline;cursor:pointer}

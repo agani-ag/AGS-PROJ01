@@ -232,3 +232,16 @@ class LoginPin(models.Model):
     strikes = models.PositiveSmallIntegerField(default=0)
     locked_until = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class SiteSettings(models.Model):
+    """Owner-only switches (see /admin). One row."""
+    maintenance = models.BooleanField(default=False)
+    failed = models.PositiveSmallIntegerField(default=0)
+    strikes = models.PositiveSmallIntegerField(default=0)
+    locked_until = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @classmethod
+    def get(cls):
+        return cls.objects.first() or cls.objects.create()

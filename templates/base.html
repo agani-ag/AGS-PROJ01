@@ -92,7 +92,20 @@
   window.addEventListener('pageshow', function () {
     var d = document.getElementById('drawer-toggle');
     if (d) d.checked = false;
+    pullCheck();
   });
+  // In the Android app: pause pull-to-refresh while the side menu is open, or
+  // when the finger lands inside a box that is scrolled down (so dragging down
+  // scrolls that box back up instead of reloading the page).
+  function pullCheck(e) {
+    if (!window.AndroidPull) return;
+    var d = document.getElementById('drawer-toggle'), block = !!(d && d.checked);
+    for (var el = e && e.target; !block && el && el.nodeType === 1 && el !== document.body; el = el.parentElement)
+      if (el.scrollTop > 0) block = true;
+    try { window.AndroidPull.block(block); } catch (x) {}
+  }
+  document.addEventListener('touchstart', pullCheck, { capture: true, passive: true });
+  document.addEventListener('change', function (e) { if (e.target.id === 'drawer-toggle') pullCheck(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAmounts);
   var fitTimer;
   window.addEventListener('resize', function () { clearTimeout(fitTimer); fitTimer = setTimeout(fitAmounts, 150); });

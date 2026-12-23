@@ -905,3 +905,63 @@ def branch_transfer_add(request):
         return redirect("branch_transfer")
     return render(request, "form_branch_transfer.html",
                   {"title": "Add Branch Transfer", "today": _today()})
+
+
+# ---------------------------------------------------------------- owner /admin
+# Private owner page (not linked anywhere): one switch for maintenance mode.
+# How the PIN is checked lives only on the server (settings.ADMIN_PIN_CHECK,
+# kept out of the repo); without it the page cannot be unlocked. Wrong
+# guesses lock the page, for longer each time.
+ADMIN_MAX_TRIES = 5
+
+
+def _admin_pin_ok(pin, now):
+    from django.conf import settings as dj_settings
+    check = getattr(dj_settings, "ADMIN_PIN_CHECK", None)
+    if not check or not (len(pin) == 4 and pin.isdigit()):
+        return False
+    return bool(check(pin, timezone.localtime(now)))
+
+
+def owner_admin(request):
+    site = models.SiteSettings.get()
+    error = ""
+    if request.method == "POST":
+        do = request.POST.get("do")
+        if do == "logout":
+            request.session.pop("owner_admin", None)
+            return redirect("owner_admin")
+        if request.session.get("owner_admin"):
+            if do == "maintenance":
+                site.maintenance = request.POST.get("on") == "1"
+                site.save(update_fields=["maintenance", "updated_at"])
+            return redirect("owner_admin")
+        # PIN attempt
+        now = timezone.now()
+        if site.locked_until and site.locked_until > now:
+            mins = int((site.locked_until - now).total_seconds() // 60) + 1
+            error = f"Too many wrong PINs. Try again in {mins} min."
+        else:
+            pin = request.POST.get("pin", "")
+            if _admin_pin_ok(pin, now):
+                site.failed = site.strikes = 0
+                site.locked_until = None
+                site.save(update_fields=["failed", "strikes", "locked_until", "updated_at"])
+                request.session.cycle_key()
+                request.session["owner_admin"] = True
+                return redirect("owner_admin")
+            site.failed += 1
+            if site.failed >= ADMIN_MAX_TRIES:
+                site.strikes += 1
+                site.failed = 0
+                site.locked_until = now + timedelta(
+                    minutes=min(15 * 2 ** (site.strikes - 1), 24 * 60))
+                error = "Too many wrong PINs. Locked for a while."
+            else:
+                error = "Wrong PIN."
+            site.save(update_fields=["failed", "strikes", "locked_until", "updated_at"])
+    resp = render(request, "owner_admin.html", {
+        "site": site, "authed": bool(request.session.get("owner_admin")), "error": error})
+    resp["Cache-Control"] = "no-store"
+    resp["X-Robots-Tag"] = "noindex, nofollow"
+    return resp

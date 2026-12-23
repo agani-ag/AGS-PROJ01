@@ -62,6 +62,8 @@ public class MainActivity extends AppCompatActivity {
     // True while we are showing the cached dashboard because the network/server
     // is unreachable. In this mode we block all navigation to other pages.
     private boolean offlineMode = false;
+    // Set by the page: side menu open / finger inside a scrolled box.
+    private volatile boolean pullBlocked = false;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -116,6 +118,7 @@ public class MainActivity extends AppCompatActivity {
 
         // Native bridge so the page can hand us an offline snapshot to store.
         web.addJavascriptInterface(new CacheBridge(), "AndroidCache");
+        web.addJavascriptInterface(new PullBridge(), "AndroidPull");
 
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
@@ -131,6 +134,7 @@ public class MainActivity extends AppCompatActivity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                pullBlocked = false;
                 if (!showingSnapshot) {
                     loadError = false;
                 }
@@ -240,7 +244,7 @@ public class MainActivity extends AppCompatActivity {
         // Pull-to-refresh only when the page is really at the top, and only
         // for a gesture that STARTED at the top: scrolling back up from lower
         // down no longer reloads the page. It also needs a longer pull.
-        swipe.setOnChildScrollUpCallback((parent, child) -> web.getScrollY() > 0);
+        swipe.setOnChildScrollUpCallback((parent, child) -> pullBlocked || web.getScrollY() > 0);
         swipe.setDistanceToTriggerSync((int) (160 * getResources().getDisplayMetrics().density));
         // Enabled only while the page sits at the top. A gesture that starts
         // lower down is ignored by the refresh layout for its whole length,
@@ -270,6 +274,14 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // ---- offline snapshot storage -------------------------------------------
+
+    /** Lets the page pause pull-to-refresh (side menu open, inner box scrolled). */
+    private class PullBridge {
+        @JavascriptInterface
+        public void block(boolean on) {
+            pullBlocked = on;
+        }
+    }
 
     private class CacheBridge {
         @JavascriptInterface

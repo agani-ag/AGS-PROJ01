@@ -1,0 +1,14 @@
+{% extends 'base_plain.html' %}
+{% load static %}
+{% block title %}JK Traders — Under Maintenance{% endblock %}
+{% block body %}
+<div class="mt-wrap">
+  <div class="mt-card">
+    <img class="mt-cow" src="{% static 'img/icon-512.png' %}" alt="">
+    <h1>Under Maintenance</h1>
+    <p>The application is under maintenance right now.<br>Please try again after some time.</p>
+    <button type="button" class="mt-btn" onclick="location.reload()">Try Again</button>
+  </div>
+</div>
+<script>setTimeout(function () { location.reload(); }, 60000);</script>
+{% endblock %}

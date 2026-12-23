@@ -3,7 +3,8 @@ from django.urls import path
 from core import views
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    path("admin/", views.owner_admin, name="owner_admin"),
+    path("django-admin/", admin.site.urls),
     path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"),
     path("sw.js", views.service_worker, name="service_worker"),
